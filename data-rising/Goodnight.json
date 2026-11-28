@@ -1,0 +1,20 @@
+{
+    "id": 62016496,
+    "name": "Goodnight",
+    "author": "Unnn",
+    "creators": [
+        "Unnn"
+    ],
+    "verifier": "breik__",
+    "verification": "https://youtu.be/ZJO_Vb7ibX0?si=Wcw7Bonx6z5zQMBU",
+    "percentToQualify": "100",
+    "password": "123342",
+    "records": [
+        {
+            "user": "breik__",
+            "link": "https://youtu.be/ZJO_Vb7ibX0?si=Wcw7Bonx6z5zQMBU",
+            "percent": 100,
+            "hz": 60
+        }
+    ]
+}
