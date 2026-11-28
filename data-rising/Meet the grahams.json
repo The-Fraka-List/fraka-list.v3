@@ -1,0 +1,20 @@
+{
+    "id": 104917469,
+    "name": "Meet the grahams",
+    "author": "wRubix",
+    "creators": [
+        "wRubix"
+    ],
+    "verifier": "breik__",
+    "verification": "https://youtu.be/13axpW-8mGA?si=29KOW4girn4r8gQb",
+    "percentToQualify": "100",
+    "password": "2342",
+    "records": [
+        {
+            "user": "breik__",
+            "link": "https://youtu.be/13axpW-8mGA?si=29KOW4girn4r8gQb",
+            "percent": 100,
+            "hz": 60
+        }
+    ]
+}
