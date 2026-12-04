@@ -1,0 +1,20 @@
+{
+    "id": 65731116,
+    "name": "64",
+    "author": "Sillow",
+    "creators": [
+        "Sillow"
+    ],
+    "verifier": "breik__",
+    "verification": "https://youtu.be/LKkCUeqgFVk?si=XDVH14-VpPVvqTGC",
+    "percentToQualify": "100",
+    "password": "1342",
+    "records": [
+        {
+            "user": "breik__",
+            "link": "https://youtu.be/LKkCUeqgFVk?si=XDVH14-VpPVvqTGC",
+            "percent": 100,
+            "hz": 60
+        }
+    ]
+}
