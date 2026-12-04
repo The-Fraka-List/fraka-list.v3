@@ -1,0 +1,20 @@
+{
+    "id": 90829818,
+    "name": "Outpost",
+    "author": "Xepheron",
+    "creators": [
+        "Xepheron"
+    ],
+    "verifier": "breik__",
+    "verification": "https://youtu.be/2MPb-hiifqo?si=yzGfOECDwF98Mdtf",
+    "percentToQualify": "100",
+    "password": "1423",
+    "records": [
+        {
+            "user": "breik__",
+            "link": "https://youtu.be/2MPb-hiifqo?si=yzGfOECDwF98Mdtf",
+            "percent": 100,
+            "hz": 60
+        }
+    ]
+}
