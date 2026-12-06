@@ -1,0 +1,29 @@
+{
+    "id": 73228381,
+    "name": "Tsuki",
+    "author": "PokeChatt",
+    "creators": [
+        "PokeChatt",
+        "Para",
+        "Polli",
+        "Duffz",
+        "Hiavl",
+        "Convie",
+        "Zeithex",
+        "Neogamer",
+        "Scrumpy",
+        "ZeroSR"
+    ],
+    "verifier": "breik__",
+    "verification": "https://youtu.be/eSa9I_Z8GBA?si=oVknwjiISaqRIwUk",
+    "percentToQualify": "100",
+    "password": "010921",
+    "records": [
+        {
+            "user": "breik__",
+            "link": "https://youtu.be/eSa9I_Z8GBA?si=oVknwjiISaqRIwUk",
+            "percent": 100,
+            "hz": 60
+        }
+    ]
+}
