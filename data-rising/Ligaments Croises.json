@@ -1,0 +1,20 @@
+{
+    "id": 96025331,
+    "name": "Ligaments Croises",
+    "author": "Paizo",
+    "creators": [
+        "Paizo"
+    ],
+    "verifier": "breik__",
+    "verification": "https://youtu.be/D2oiF8L4gG0?si=hV-wW4Rz_ABs7aNK",
+    "percentToQualify": "100",
+    "password": "1321312313123",
+    "records": [
+        {
+            "user": "breik__",
+            "link": "https://youtu.be/D2oiF8L4gG0?si=hV-wW4Rz_ABs7aNK",
+            "percent": 100,
+            "hz": 60
+        }
+    ]
+}
