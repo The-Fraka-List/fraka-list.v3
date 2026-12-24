@@ -1,0 +1,22 @@
+{
+    "id": 52919433,
+    "name": "Arctic Lights",
+    "author": "Metalface221",
+    "creators": [
+        "Endlevel",
+        "iIiViRuZiIi",
+        "Hantein"
+    ],
+    "verifier": "theglai",
+    "verification": "https://www.youtube.com/watch?v=1lTtD7RJPdk&t=17s",
+    "percentToQualify": "100",
+    "password": "2342",
+    "records": [
+        {
+            "user": "theglai",
+            "link": "https://www.youtube.com/watch?v=1lTtD7RJPdk&t=17s",
+            "percent": 100,
+            "hz": 60
+        }
+    ]
+}
