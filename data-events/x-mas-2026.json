@@ -1,0 +1,87 @@
+{
+    "title": "12 demons of x-mas",
+    "fecha": "2026-12-12",
+    "organizadores": ["xReizer", "Kepta", "Sebas", "TheGlaiCat"],
+    "descripcion": "Se estan acercando las fiestas y con esto la primera edición de los 12 frakademons of christmas. Este evento consiste en que 12 miembros diferentes del frakaclan se estarán pasando 1 demon durante el 14 al 25 de diciembre subiendo los videos en secuencia hasta llegar al 25 que es el dia final",
+    "portada": "assets/img/events/12_demons.png",
+    "oculto": false,
+    "media": [
+        {
+            "user": "TheGlaiCat",
+            "titulo": "✨ Arctic Lights ❄️ 100%  12 FRKdemons of Christmas (1/12) :3",
+            "descripcion": "Primer Demon de la serie de 12 Demons of Christmas",
+            "video": "https://www.youtube.com/watch?v=1lTtD7RJPdk",
+            "foto": " "
+        },
+        {
+            "user": "xReizer",
+            "titulo": "Anya III 100% / FRKdemons of Christmas (2/12) / EXTREME DEMON",
+            "descripcion": "Segundo Demon de la serie de 12 Demons of Christmas",
+            "video": "https://youtu.be/G63V44S0g40",
+            "foto": " "
+        },
+        {
+            "user": "EL_D0c",
+            "titulo": "Deception Dive 100% 12 FRKdemons of Christmas (3/12)",
+            "descripcion": "Tercer Demon de la serie de 12 Demons of Christmas",
+            "video": "https://www.youtube.com/watch?v=2hvXcmKBF4w",
+            "foto": " "
+        },
+        {
+            "user": "JuniorLock123",
+            "titulo": "✨ Digital Descent 📱 100% 12 FRKdemons of Christmas (4/12)",
+            "descripcion": "Cuarto Demon de la serie de 12 Demons of Christmas",
+            "video": "https://youtu.be/CtOxpglJph4",
+            "foto": " "
+        },
+        {
+            "user": "SebastianRM506",
+            "titulo": "(EXTREME DEMON) Catalyze by ZephiroX 100% 12 FRKdemons of Christmas",
+            "descripcion": "Quinto Demon de la serie de 12 Demons of Christmas",
+            "video": "https://www.youtube.com/watch?v=L9FDgj33T5E",
+            "foto": " "
+        },
+        {
+            "user": "DirinRex",
+            "titulo": "UN BUEN NIVEL CREO ''TORNADO'' 100% [EXTREME DEMON] BY BIANOX",
+            "descripcion": "Sexto Demon de la serie de 12 Demons of Christmas",
+            "video": "https://youtu.be/jVPU8oZL-H8?si=86oW_8C1ztg8ZFpQ",
+            "foto": " "
+        },
+        {
+            "user": "Shiku08",
+            "titulo": "¡ME PASÉ SAKUPEN HELL! 😱 Día 7 | 12 FRKdemons of Christmas",
+            "descripcion": "Septimo Demon de la serie de 12 Demons of Christmas",
+            "video": "https://www.youtube.com/watch?v=rOYJdEctXbU",
+            "foto": " "
+        },
+        {
+            "user": "Kepta_bb",
+            "titulo": "Hyper Paracosm By Viruz 100% // 12 FRKdemons of Christmas (8/12)",
+            "descripcion": "Octavo Demon de la serie de 12 Demons of Christmas",
+            "video": "https://www.youtube.com/watch?v=ewLrvTUZiwo",
+            "foto": " "
+        },
+        {
+            "user": "Aku",
+            "titulo": "(Unluckiest Hispanic Victor?) Sonic Wave By Cyclic 100%",
+            "descripcion": "Noveno Demon de la serie de 12 Demons of Christmas",
+            "video": "https://youtu.be/TrbdH88hGOo?si=-xU9fijfgbUmyfwu",
+            "foto": " "
+        },
+        {
+            "user": "Fiumba",
+            "titulo": "❄️RENEVANT 100%❄️By Nikroplays // 12 FRKdemons of Christmas",
+            "descripcion": "Decimo Demon de la serie de 12 Demons of Christmas, el cabron no cantó, nisiquiera un loquendo carajo",
+            "video": "https://www.youtube.com/watch?v=jFbKIZEEboM",
+            "foto": " "
+        },
+        {
+            "user": "Gilberto Dash",
+            "titulo": "The End Is Here 100% By Doggie (Insane Demon)",
+            "descripcion": "Decimo primer Demon de la serie de 12 Demons of Christmas",
+            "video": "https://youtu.be/Ttco2y6nBSI?si=aI9YqwDQPouYpPm5",
+            "foto": " "
+        }
+    ]
+}

@@ -13,6 +13,7 @@
         <button class="nav__link-btn" data-tab="tab-leaderboard">Leaderboard</button>
         <button class="nav__link-btn" data-tab="tab-roulette">Roulette</button>
         <button class="nav__link-btn" data-tab="tab-frk-dm">FRK-DM</button>
+        <button class="nav__link-btn" data-tab="tab-events">FRK-EVENTS</button>
         <div class="nav__mobile-actions">
             <a href="https://discord.gg/5Ht99YYBwn" target="_blank" class="nav__discord-btn" aria-label="Discord">
                 <img src="assets/img/discord-icon.svg" alt="" class="nav__discord-icon">

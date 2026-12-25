@@ -92,7 +92,8 @@ function updateNavLogoForRoute(route) {
         navLogoBaseLabel = legacyMode ? 'LEGACY' : 'LIST';
     }
 
-    updateNavLogoLabel(route === 'frk-dm' ? 'DEL MES' : navLogoBaseLabel);
+    const specialLabels = { 'frk-dm': 'DEL MES', events: 'EVENTS' };
+    updateNavLogoLabel(specialLabels[route] || navLogoBaseLabel);
 }
 
 function updateListLabel(isLegacy) {
@@ -925,6 +926,11 @@ function handleHashRouting() {
     if (currentProfileUsername) {
         playTheGlaiCatProfileAudio(currentProfileUsername);
         renderPlayerProfileLayout(currentProfileUsername);
+    }
+
+    // #events → tarjetas; #events/<slug> → pantalla de un evento
+    if (route === 'events' && window.FrakaEvents) {
+        window.FrakaEvents.show(requestedLevelSlug);
     }
 
     if (route === 'list' || route === 'rising') {
