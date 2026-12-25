@@ -1,0 +1,20 @@
+{
+    "id": 105146320,
+    "name": "Lavencharm",
+    "author": "xSlendy",
+    "creators": [
+        "xSlendy"
+    ],
+    "verifier": "breik__",
+    "verification": "https://youtu.be/qBo38ZgtAMM?si=8Gnt5i4RPuuOHBym",
+    "percentToQualify": "100",
+    "password": "234234",
+    "records": [
+        {
+            "user": "breik__",
+            "link": "https://youtu.be/qBo38ZgtAMM?si=8Gnt5i4RPuuOHBym",
+            "percent": 100,
+            "hz": 60
+        }
+    ]
+}

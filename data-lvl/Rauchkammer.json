@@ -1,0 +1,20 @@
+{
+    "id": 146399247,
+    "name": "Rauchkammer",
+    "author": "Devilmine",
+    "creators": [
+        "Devilmine"
+    ],
+    "verifier": "theglai",
+    "verification": "https://www.youtube.com/watch?v=DmZ3GaE_k-E",
+    "percentToQualify": "100",
+    "password": "",
+    "records": [
+        {
+            "user": "theglai",
+            "link": "https://www.youtube.com/watch?v=DmZ3GaE_k-E",
+            "percent": 100,
+            "hz": 60
+        }
+    ]
+}

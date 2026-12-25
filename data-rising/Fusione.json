@@ -1,0 +1,26 @@
+{
+    "id": 111301082,
+    "name": "Fusione",
+    "author": "UAN",
+    "creators": [
+        "UAN",
+        "ItzLoree",
+        "SirDany",
+        "Carminius",
+        "playeruan",
+        "xSlendy",
+        "Edooox"
+    ],
+    "verifier": "breik__",
+    "verification": "https://youtu.be/MH1ZWhPwuxM?si=021_UeFLM_zJuUlA",
+    "percentToQualify": "100",
+    "password": "23452343152345345412",
+    "records": [
+        {
+            "user": "breik__",
+            "link": "https://youtu.be/MH1ZWhPwuxM?si=021_UeFLM_zJuUlA",
+            "percent": 100,
+            "hz": 60
+        }
+    ]
+}
