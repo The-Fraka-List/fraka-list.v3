@@ -3,7 +3,7 @@
    el contenedor de la página se encoge al tamaño de su contenido. */
 #tab-events {
     box-sizing: border-box;
-    width: 100vw;
+    width: calc(100vw - 2 * var(--space-6));
     padding: var(--nav-height) var(--space-6) var(--space-12);
 }
 #tab-events > * { max-width: 1200px; margin-left: auto; margin-right: auto; }
@@ -132,7 +132,7 @@ body.legacy-mode .ev-video__play { background: #000; }
 .ev-status { text-align: center; padding: var(--space-12) 0; color: var(--text-secondary); }
 
 @media (max-width: 768px) {
-    #tab-events { padding: var(--nav-height) var(--space-4) var(--space-8); }
+    #tab-events { width: 100vw; padding: var(--nav-height) var(--space-4) var(--space-8); }
     .ev-hero__title { font-size: 2.25rem; }
 }
 

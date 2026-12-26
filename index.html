@@ -114,7 +114,7 @@
                         FRAKA <span class="nav__logo-list">
                             <span class="text-accent">LIST</span>
                             <!-- Edita data-label; prefija con # o // para ocultar el badge. -->
-                            <small class="nav__logo-beta" data-label="BETA v3.5"></small>
+                            <small class="nav__logo-beta" data-label="BETA v3.7"></small>
                         </span>
                     </span>
                 </a>
@@ -223,7 +223,7 @@
         <section id="tab-roulette" class="main-content">
             <div class="roulette-layout">
 
-                <aside class="roulette-sidebar">
+                <div class="roulette-intro">
                     <div class="roulette-sidebar__block">
                         <span class="roulette-sidebar__label">Fraka-reto</span>
                         <h2 class="roulette-sidebar__title">Demon Roulette</h2>
@@ -234,14 +234,19 @@
                         <button id="roulette-btn-start" class="btn btn--primary roulette-btn-full">INICIAR</button>
                         <button id="roulette-btn-giveup" class="btn roulette-btn-full roulette-btn-danger" style="display:none;">RENDIRSE</button>
                     </div>
+                </div>
 
-                    <div class="roulette-sidebar__block">
-                        <span class="roulette-sidebar__label">Progreso manual</span>
-                        <div class="roulette-sidebar__savebtns">
-                            <button id="roulette-btn-import" class="btn btn--secondary">Importar</button>
-                            <button id="roulette-btn-export" class="btn btn--secondary" disabled>Exportar</button>
+                <div class="roulette-history">
+                    <div id="roulette-levels-list" class="roulette-levels-list">
+                        <div class="roulette-empty">
+                            <p>Iniciá la ruleta para comenzar.</p>
                         </div>
-                        <input type="file" id="roulette-file-input" accept=".json" style="display:none;">
+                    </div>
+                </div>
+
+                <div class="roulette-stage">
+                    <div class="roulette-wheel" id="roulette-wheel">
+                        <span class="roulette-wheel__soon">Aquí irá la rueda</span>
                     </div>
 
                     <div id="roulette-current-panel" class="roulette-current" style="display:none;">
@@ -253,17 +258,31 @@
                             <button id="roulette-btn-done" class="btn btn--primary">LISTO</button>
                         </div>
                     </div>
-
-                    <div id="roulette-toasts"></div>
-                </aside>
-
-                <div class="roulette-levels-container" id="roulette-levels-container">
-                    <div id="roulette-levels-list" class="roulette-levels-list">
-                        <div class="roulette-empty">
-                            <p>Iniciá la ruleta para comenzar.</p>
-                        </div>
-                    </div>
                 </div>
+
+                <aside class="roulette-settings">
+                    <fieldset id="roulette-settings-fields" class="roulette-settings__fields">
+                        <div class="roulette-settings__order">
+                            <button type="button" id="roulette-btn-shuffle" class="roulette-icon-btn" title="Aleatorizar el orden de la rueda" aria-label="Aleatorizar el orden de la rueda" aria-pressed="false">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                            </button>
+                            <button type="button" id="roulette-btn-az" class="roulette-icon-btn" title="Orden alfabético" aria-label="Orden alfabético" aria-pressed="false">A-Z</button>
+                        </div>
+
+                        <div class="roulette-settings__box">
+                            <h3 class="roulette-settings__title">Ajustes</h3>
+                            <label class="roulette-check"><input type="checkbox" id="roulette-opt-top" checked> Top 1-150</label>
+                            <label class="roulette-check"><input type="checkbox" id="roulette-opt-legacy"> Top 151-max</label>
+                            <p id="roulette-settings-count" class="roulette-settings__note"></p>
+                        </div>
+                    </fieldset>
+
+                    <!-- Fuera del fieldset: se puede cambiar en plena partida -->
+                    <div class="roulette-duration">
+                        <label for="roulette-opt-duration">Duración del giro: <strong id="roulette-duration-value">5 s</strong></label>
+                        <input type="range" id="roulette-opt-duration" min="3" max="10" step="1" value="5">
+                    </div>
+                </aside>
 
             </div>
         </section>
@@ -408,6 +427,7 @@
     <script src="assets/js/profiles.js"></script>
     <script src="assets/js/events.js"></script>
     <script src="main.js"></script>
+    <script src="assets/js/roulette.js"></script>
     <script src="assets/js/mobile-hamburger.js"></script>
     <script src="assets/js/mod-list.js"></script>
     <script type="module" src="assets/js/auth.js"></script>
