@@ -74,7 +74,7 @@ async function open() {
                 card.append(t);
             } else {
                 const t = h('div', { class: 'fp-muted' });
-                const upd = () => { t.textContent = 'Confirma antes de que pasen 30 min desde la aprobación. Tiempo restante: ' + fmtRemaining(active.approval_expires_at) + '.'; };
+                const upd = () => { t.textContent = 'Confirma antes de que pasen 48 h desde la aprobación. Tiempo restante: ' + fmtRemaining(active.approval_expires_at) + '.'; };
                 upd(); timer = setInterval(upd, 15000);
                 card.append(t);
                 actions.append(h('button', { type: 'button', class: 'btn btn--primary', text: 'Confirmar vinculación', onclick: () => run('confirm_claim', 'Perfil vinculado.', true) }));
