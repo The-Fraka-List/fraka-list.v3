@@ -1825,28 +1825,23 @@ niveles.forEach(nivel => {
     animate();
 })();
 
-// ── Easter Egg: moment.ogg (2% de probabilidad global) ──────────────────
+// ── Easter Egg: moment.ogg (0,000067% de probabilidad por clic) ─────────
 (function initEasterEgg() {
+    const PROBABILIDAD = 0.00000067; // 0,000067% (1 de cada 1.492.537 clics)
     const audio = new Audio('assets/img/moment.ogg');
     audio.preload = 'auto';
 
-    function maybePlay() {
-        if (Math.random() < 0.02) {
+    // Solo 'click': un toque en el teléfono también lo dispara. Así se sortea una vez.
+    document.addEventListener('click', (e) => {
+        const el = e.target.closest('button, a, [onclick], input[type="button"], input[type="submit"], label, [role="button"], [tabindex]');
+        if (!el) return;
+        // Al tocar el texto de una casilla, el navegador hace un segundo clic sobre ella:
+        // se sortea solo en ese segundo clic (o en el clic directo a la casilla)
+        if (el.tagName === 'LABEL' && el.control && e.target !== el.control) return;
+        if (Math.random() < PROBABILIDAD) {
             audio.currentTime = 0;
             audio.play().catch(() => {});
         }
-    }
-
-    // Captura clicks/taps en cualquier elemento interactuable
-    document.addEventListener('click', (e) => {
-        const el = e.target.closest('button, a, [onclick], input[type="button"], input[type="submit"], label, [role="button"], [tabindex]');
-        if (el) maybePlay();
-    }, true);
-
-    // Soporte móvil táctil
-    document.addEventListener('touchend', (e) => {
-        const el = e.target.closest('button, a, [onclick], input[type="button"], input[type="submit"], label, [role="button"], [tabindex]');
-        if (el) maybePlay();
     }, true);
 })();
 
