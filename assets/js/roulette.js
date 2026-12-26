@@ -37,6 +37,8 @@ const rouletteWheel = (function () {
     const STEP = 360 / SLOTS;
     const IDLE_SPEED = 0.2;       // sectores por segundo en reposo
     const SPIN_SECTORS = 7;       // sectores recorridos por cada segundo de giro
+    const HIT_ANGLE = 22;         // grados que se dobla la flecha al chocar un borde
+    const HIT_GAP = 70;           // ms mínimos entre golpes (a toda velocidad no tiembla)
 
     let box, svg, slots = [];
     let pool = [];
@@ -50,6 +52,9 @@ const rouletteWheel = (function () {
     let nextOffset = 0;
     let seam = Infinity;
     let pinned = null;            // nivel sorteado que ya no está en la rueda
+    let pointer = null;
+    let edge = null;              // último borde que pasó por la flecha
+    let hitAt = -Infinity;
 
     function node(tag, attrs, parent) {
         const n = document.createElementNS(SVG, tag);
@@ -106,6 +111,9 @@ const rouletteWheel = (function () {
 
         svg = node('svg', { width: w, height: h, viewBox: `0 0 ${w} ${h}`, 'aria-hidden': 'true' });
         const defs = node('defs', {}, svg);
+        const shine = node('linearGradient', { id: 'roulette-pointer-fill', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+        node('stop', { offset: 0, class: 'rw-pointer-top' }, shine);
+        node('stop', { offset: 1, class: 'rw-pointer-bottom' }, shine);
         const wedge = `M0 0 L${x} ${-y} A${r} ${r} 0 0 1 ${x} ${y} Z`;
         node('path', { d: wedge }, node('clipPath', { id: 'roulette-wedge' }, defs));
 
@@ -127,7 +135,15 @@ const rouletteWheel = (function () {
         node('circle', { cx: geo.cx, cy: geo.cy, r, class: 'rw-rim' }, svg);
         node('circle', { cx: geo.cx, cy: geo.cy, r: r * 0.16, class: 'rw-hub' }, svg);
         const tip = geo.cy + r - 14;
-        node('path', { d: `M${geo.cx} ${tip} l-15 34 h30 Z`, class: 'rw-pointer' }, svg);
+        // Triángulo de 30×34 con las puntas redondeadas (la curva de arriba
+        // empieza 3px más alto para que la punta visible siga en el mismo lugar)
+        const px = geo.cx;
+        pointer = node('path', {
+            d: `M${px - 3} ${tip + 3.8} Q${px} ${tip - 3} ${px + 3} ${tip + 3.8}`
+                + ` L${px + 13.3} ${tip + 27.2} Q${px + 16} ${tip + 34} ${px + 9} ${tip + 34}`
+                + ` L${px - 9} ${tip + 34} Q${px - 16} ${tip + 34} ${px - 13.3} ${tip + 27.2} Z`,
+            class: 'rw-pointer',
+        }, svg);
 
         box.replaceChildren(svg);
         draw();
@@ -170,6 +186,7 @@ const rouletteWheel = (function () {
     // Sin animación: para una partida que ya estaba empezada
     function placeAt(level) {
         position = Math.round(position);
+        edge = null; // el salto no cuenta como golpe
         seam = Infinity;
         aim(level, position);
         offset = nextOffset;
@@ -205,7 +222,28 @@ const rouletteWheel = (function () {
         spin = null;
         offset = nextOffset;
         seam = Infinity;
+        rouletteAudio.land();
         done();
+    }
+
+    // La flecha recibe un golpe cada vez que un borde entre sectores la cruza
+    // y vuelve como un resorte
+    function swing(now) {
+        if (!pointer) return;
+        const passed = Math.floor(position + 0.5); // los bordes están en n + 0,5
+        const hit = edge !== null && passed !== edge;
+        edge = passed;
+        if (hit && now - hitAt >= HIT_GAP) {
+            hitAt = now;
+            if (spin) rouletteAudio.tick(); // en reposo se mueve sin sonar
+        }
+        if (reducedMotion()) { pointer.removeAttribute('transform'); return; }
+
+        const t = now - hitAt;
+        // La rueda empuja la punta hacia la izquierda (ángulo negativo)
+        const angle = t < 450 ? -HIT_ANGLE * Math.exp(-t / 90) * Math.cos(t / 30) : 0;
+        const pivot = geo.cy + geo.r + 20; // base del triángulo
+        pointer.setAttribute('transform', `rotate(${angle.toFixed(2)} ${geo.cx} ${pivot})`);
     }
 
     function tick(now) {
@@ -223,12 +261,16 @@ const rouletteWheel = (function () {
             if (roulette.levels.length) rouletteRender(); // historial con récords ya cargados
         }
         if (!geo || geo.key !== layoutKey()) build();
-        if (spin) { advanceSpin(now); return; }
-        // Con una partida en curso se queda quieta en el nivel que salió
-        if (!roulette.inProgress && !reducedMotion()) {
-            position += IDLE_SPEED * dt;
+        if (spin) {
+            advanceSpin(now);
+        } else {
+            // Con una partida en curso se queda quieta en el nivel que salió
+            if (!roulette.inProgress && !reducedMotion()) {
+                position += IDLE_SPEED * dt;
+            }
+            draw();
         }
-        draw();
+        swing(now);
     }
 
     function init() {
@@ -351,6 +393,7 @@ function rouletteInit() {
     document.getElementById('roulette-btn-start').addEventListener('click', rouletteStart);
     document.getElementById('roulette-btn-giveup').addEventListener('click', rouletteGiveUp);
     document.getElementById('roulette-btn-done').addEventListener('click', rouletteDone);
+    rouletteInitSound();
 
     const saved = JSON.parse(localStorage.getItem('fraka_roulette'));
     if (saved && saved.levels && saved.progression) {
@@ -370,7 +413,23 @@ function rouletteShuffle(arr) {
     return a;
 }
 
-function rouletteStart() {
+function rouletteInitSound() {
+    const button = document.getElementById('roulette-btn-sound');
+    const sync = () => {
+        const muted = rouletteAudio.isMuted();
+        button.textContent = muted ? 'Sonido: apagado' : 'Sonido: activado';
+        button.setAttribute('aria-pressed', String(!muted));
+    };
+    button.addEventListener('click', () => {
+        rouletteAudio.unlock();
+        rouletteAudio.setMuted(!rouletteAudio.isMuted());
+        sync();
+    });
+    sync();
+}
+
+async function rouletteStart() {
+    rouletteAudio.unlock();
     if (roulette.isActive) {
         rouletteToast('Rendite antes de iniciar una nueva ruleta.');
         return;
@@ -379,7 +438,7 @@ function rouletteStart() {
         rouletteToast('No hay niveles cargados todavía.');
         return;
     }
-    if (rouletteWheel.spinning() || !rouletteConfirmFirst()) return;
+    if (rouletteWheel.spinning() || !(await rouletteConfirmFirst())) return;
 
     const mapped = rouletteEligibleLevels().map(lvl => ({
         rank: lvl.rank,
@@ -404,11 +463,42 @@ function rouletteSpin() {
 
 // En el primer nivel, antes de poner un porcentaje, cambiarlo pide confirmación
 function rouletteConfirmFirst() {
-    if (!roulette.inProgress || roulette.progression.length > 0) return true;
-    return confirm('Todavía no pusiste un porcentaje en el primer nivel. ¿Seguro que querés descartarlo?');
+    if (!roulette.inProgress || roulette.progression.length > 0) return Promise.resolve(true);
+    return rouletteConfirm('Todavía no pusiste un porcentaje en el primer nivel. ¿Seguro que querés descartarlo?');
+}
+
+// Popup propio en lugar de confirm(). Devuelve true solo con "Sí, frakasé";
+// "No, seguir", Escape y clic fuera del cuadro devuelven false.
+function rouletteConfirm(message) {
+    return new Promise(resolve => {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'roulette-confirm';
+        dialog.setAttribute('aria-labelledby', 'roulette-confirm-text');
+        dialog.innerHTML = `
+            <div class="roulette-confirm__box">
+                <p id="roulette-confirm-text"></p>
+                <div class="roulette-confirm__actions">
+                    <button type="button" class="btn btn--primary" data-answer="yes">Sí, frakasé</button>
+                    <button type="button" class="btn btn--secondary" data-answer="no" autofocus>No, seguir</button>
+                </div>
+            </div>`;
+        dialog.querySelector('p').textContent = message;
+        dialog.addEventListener('click', e => {
+            if (e.target === dialog) { dialog.close(); return; }
+            const button = e.target.closest('button[data-answer]');
+            if (button) dialog.close(button.dataset.answer);
+        });
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            resolve(dialog.returnValue === 'yes');
+        });
+        document.body.appendChild(dialog);
+        dialog.showModal();
+    });
 }
 
 function rouletteDone() {
+    rouletteAudio.unlock();
     if (rouletteWheel.spinning()) return;
     const input = document.getElementById('roulette-percent-input');
     const val = parseInt(input.value);
@@ -424,8 +514,8 @@ function rouletteDone() {
     else rouletteRender();
 }
 
-function rouletteGiveUp() {
-    if (rouletteWheel.spinning() || !rouletteConfirmFirst()) return;
+async function rouletteGiveUp() {
+    if (rouletteWheel.spinning() || !(await rouletteConfirmFirst())) return;
     roulette.givenUp = true;
     localStorage.removeItem('fraka_roulette');
     rouletteRender();
