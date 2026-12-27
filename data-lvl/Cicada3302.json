@@ -1,0 +1,20 @@
+{
+    "id": 96036893,
+    "name": "Cicada3302",
+    "author": "Darwin",
+    "creators": [
+        "Darwin"
+    ],
+    "verifier": "fnfabygamer",
+    "verification": "https://youtu.be/Atozeq7UwTU?si=CTruuFjnfHzxKx-x",
+    "percentToQualify": "100",
+    "password": "123",
+    "records": [
+        {
+            "user": "fnfabygamer",
+            "link": "https://youtu.be/Atozeq7UwTU?si=CTruuFjnfHzxKx-x",
+            "percent": 100,
+            "hz": 90
+        }
+    ]
+}
