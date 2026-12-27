@@ -61,6 +61,12 @@
             "link": "https://www.youtube.com/watch?v=wkgd1ejTLg0",
             "percent": 100,
             "hz": 240
+        },
+        {
+           "user": "aguileraz",
+           "link": "https://youtu.be/037ddjXpCU0",
+           "percent": 100,
+           "hz": 144
         }
     ]
 }
