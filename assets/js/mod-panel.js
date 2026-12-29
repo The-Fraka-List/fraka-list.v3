@@ -371,7 +371,10 @@ function mount(root) {
             } else if (r.status === 'in_review' && r.locked_by_me) {
                 action('Continuar revisión', 'btn--primary', (b) => startReview(r, b));
             } else if (r.status === 'in_review') {
-                card.append(h('div', { class: 'fp-muted fp-small', text: 'Otro Mod lo está revisando ahora (bloqueo hasta ' + fmtDate(r.review_expires_at) + ').' }));
+                card.append(
+                    h('div', { class: 'fp-muted fp-small' }, 'Lo está revisando: ',
+                        h('strong', { class: 'text-accent', text: r.reviewer_name || 'otro Mod' })),
+                    h('div', { class: 'fp-muted fp-small', text: 'Bloqueado hasta ' + fmtDate(r.review_expires_at) }));
             } else if (r.status === 'approved') {
                 action('Ver detalles', 'btn--secondary', () => openApproved(r));
             }
