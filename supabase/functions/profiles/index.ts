@@ -72,6 +72,8 @@ function config() {
       .map((s) => s.trim())
       .filter(Boolean),
     supabaseUrl: Deno.env.get('SUPABASE_URL') ?? '',
+    modWebhookUrl: Deno.env.get('MOD_WEBHOOK_URL') ?? '',
+    helperRoleId: Deno.env.get('ROLE_ID_HELPER') ?? '',
     secretKey: getSecretKey(),
   }
 }
@@ -107,6 +109,39 @@ async function fetchMember(cfg: Cfg, discordId: string) {
   try { code = (await res.json())?.code ?? 0 } catch (_) { /* sin cuerpo */ }
   if (res.status === 404 && code === 10007) return { kind: 'not_in_guild' as const }
   return { kind: 'error' as const, http: res.status, code }
+}
+
+// ---------------------------------------------------------------------------
+// Avisos a los List Helpers (webhook de Discord). Si falla, la petición sigue.
+// ---------------------------------------------------------------------------
+const ROLE_LABELS: Record<string, string> = { mod: 'Mod', vip: 'VIP', rising: 'Rising' }
+
+// Texto escrito por usuarios: una sola línea y sin formato ni menciones.
+function clean(text: unknown): string {
+  return String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 100)
+    .replace(/[\\*_~`|>\[\]()<@#:]/g, '\\$&')
+}
+
+function accountName(a: Any): string {
+  return clean(a.nick || a.global_name || a.username)
+}
+
+function notifyHelpers(text: string) {
+  const { modWebhookUrl, helperRoleId } = config()
+  if (!modWebhookUrl) return
+  const task = fetch(modWebhookUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      content: (helperRoleId ? `<@&${helperRoleId}> ` : '') + text,
+      allowed_mentions: { parse: [], roles: helperRoleId ? [helperRoleId] : [] },
+    }),
+    signal: AbortSignal.timeout(5000),
+  })
+    .then((res) => { if (!res.ok) console.error('Aviso a helpers rechazado:', res.status) })
+    .catch((e) => console.error('No se pudo enviar el aviso a helpers:', e?.name))
+  // deno-lint-ignore no-explicit-any
+  ;(globalThis as any).EdgeRuntime?.waitUntil(task) // no retrasa la respuesta al usuario
 }
 
 // ---------------------------------------------------------------------------
@@ -333,13 +368,15 @@ const ACTIONS: Record<string, Action> = {
 
   request_claim: {
     live: true, mod: false,
-    run: async ({ admin, user, body }) => {
+    run: async ({ admin, user, account, body }) => {
       const wanted = reqStr(body, 'name_key', 80)
       const message = optStr(body, 'message', 500)
       const key = await rpc(admin, 'normalize_name', { p: wanted })
-      const found = await rows(admin.from('persons').select('id').eq('name_key', key).limit(1), 'persons')
+      const found = await rows(admin.from('persons').select('id, record_name').eq('name_key', key).limit(1), 'persons')
       if (!found.length) throw new HttpError(404, 'person_not_found', 'Perfil no encontrado')
       const id = await rpc(admin, 'request_claim', { p_actor: user.id, p_person: found[0].id, p_message: message })
+      notifyHelpers(`Alguien mandó una solicitud de vinculación (${accountName(account)} pide el perfil de ` +
+        `${clean(found[0].record_name)}) | Rol: ${ROLE_LABELS[account.role]}`)
       return { request_id: id }
     },
   },
@@ -495,7 +532,7 @@ const ACTIONS: Record<string, Action> = {
   // ---- records: usuario (fase 3) ----------------------------------------------
   submit_record: {
     live: true, mod: false,
-    run: async ({ admin, user, body }) => {
+    run: async ({ admin, user, account, body }) => {
       const kind = reqStr(body, 'kind', 10)
       let levelData: Any = null
       if (kind === 'new') {
@@ -517,6 +554,9 @@ const ACTIONS: Record<string, Action> = {
         p_note: optStr(body, 'note', 300),
         p_level_data: levelData,
       })
+      const levelName = kind === 'new' ? levelData.name : String(body.level_file).replace(/_/g, ' ')
+      notifyHelpers(`Alguien mandó un ${kind === 'new' ? 'nivel nuevo' : 'record'} (${accountName(account)} mandó ` +
+        `${clean(levelName)} a la lista ${body.list === 'rising' ? 'Rising' : 'List'}) | Rol: ${ROLE_LABELS[account.role]}`)
       return { id }
     },
   },
