@@ -122,7 +122,8 @@ function mount(root) {
                     });
                     if (note === null) return;
                     await call('review_claim', { request_id: r.id, approve, note: note || undefined });
-                    auth.showMessage(approve ? 'Aprobada: el usuario tiene 48 h para confirmar.' : 'Petición rechazada.');
+                    auth.showMessage(approve ? 'Aprobada: el perfil ya quedó vinculado.' : 'Petición rechazada.');
+                    if (approve && window.FrakaProfiles) window.FrakaProfiles.reload();
                     await load();
                 });
                 card.append(h('div', { class: 'fp-actions' },
