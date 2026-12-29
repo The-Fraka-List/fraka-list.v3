@@ -69,7 +69,8 @@ export function errorText(err) {
     return ERROR_TEXT[err.code] || err.message || 'Error desconocido.';
 }
 
-export function openModal(title, { wide = false } = {}) {
+// beforeDismiss(motivo) permite frenar el cierre por 'button' (×), 'esc' u 'outside' devolviendo false.
+export function openModal(title, { wide = false, beforeDismiss = null } = {}) {
     const overlay = h('div', { class: 'fp-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
     const body = h('div', { class: 'fp-body' });
     const closeBtn = h('button', { type: 'button', class: 'fp-close', 'aria-label': 'Cerrar', text: '×' });
@@ -85,9 +86,10 @@ export function openModal(title, { wide = false } = {}) {
         document.body.style.overflow = prevOverflow;
         if (api.onClose) api.onClose();
     }
-    function onKey(e) { if (e.key === 'Escape') close(); }
-    closeBtn.addEventListener('click', close);
-    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close(); });
+    function dismiss(reason) { if (beforeDismiss && beforeDismiss(reason) === false) return; close(); }
+    function onKey(e) { if (e.key === 'Escape') dismiss('esc'); }
+    closeBtn.addEventListener('click', () => dismiss('button'));
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) dismiss('outside'); });
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     document.body.appendChild(overlay);
