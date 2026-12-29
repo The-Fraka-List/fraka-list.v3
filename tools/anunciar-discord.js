@@ -16,10 +16,14 @@ const EMOTES = {
     resumen: '<:emoji_9:1495688217272385536>',
     prueba: '',
 };
+// Opcional: usuario de GitHub -> nombre que se muestra. Si no está, sale el de GitHub.
+const NOMBRES = {
+    IhankyI: 'Hank',
+};
 const con = (emote, texto) => (emote ? `${emote} ${texto}` : texto);
 const MAX_AVISOS = 10; // más que esto en un solo push = carga masiva, se resume
 
-const { BEFORE, AFTER = 'HEAD', DISCORD_WEBHOOK_URL, DRY_RUN, PRUEBA } = process.env;
+const { BEFORE, AFTER = 'HEAD', DISCORD_WEBHOOK_URL, DRY_RUN, PRUEBA, ACTOR } = process.env;
 
 function git(...args) {
     return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 20e6 });
@@ -106,6 +110,9 @@ async function enviar(content) {
     if (!res.ok) throw new Error(`Discord respondió ${res.status}: ${await res.text()}`);
 }
 
+// "-#" es el texto chico de Discord
+const firma = () => (ACTOR ? `-# subido por **${limpio(NOMBRES[ACTOR] || ACTOR)}**` : '');
+
 async function main() {
     if (PRUEBA) return enviar(con(EMOTES.prueba, 'Prueba: los avisos de la Fraka List funcionan.'));
     try { git('cat-file', '-e', `${BEFORE}^{commit}`); }
@@ -114,7 +121,7 @@ async function main() {
     const avisos = buscarNovedades();
     if (!avisos.length) return console.log('Sin novedades.');
     if (avisos.length > MAX_AVISOS) {
-        return enviar(con(EMOTES.resumen, `La lista se actualizó con ${avisos.length} novedades: <${WEB}>`));
+        return enviar(con(EMOTES.resumen, `La lista se actualizó con ${avisos.length} novedades: <${WEB}>`) + `\n${firma()}`);
     }
     // Discord corta en 2000 caracteres: se reparte en varios mensajes si hace falta
     let mensaje = '';
@@ -122,7 +129,7 @@ async function main() {
         if (mensaje.length + linea.length > 1900) { await enviar(mensaje); mensaje = ''; }
         mensaje += linea + '\n';
     }
-    await enviar(mensaje);
+    await enviar(mensaje + firma());
 }
 
 main().catch((e) => { console.error(e.message); process.exit(1); });
