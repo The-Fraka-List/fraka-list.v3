@@ -58,7 +58,7 @@ const ERROR_TEXT = {
     submission_not_found: 'El envío ya no existe.',
     invalid_link: 'El enlace debe empezar por https://',
     invalid_percent: 'El porcentaje debe estar entre 1 y 100.',
-    invalid_hz: 'Los hz deben estar entre 30 y 1000.',
+    invalid_hz: 'Los hz deben estar entre 15 y 4000.',
     invalid_level: 'El nombre del nivel no es válido.',
     invalid_level_data: 'Revisa los datos del nivel nuevo.',
     no_role: 'Ya no tienes un rol autorizado.',
