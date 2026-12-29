@@ -51,7 +51,9 @@ function mount(root) {
     const nav = h('div', { class: 'fp-tabs', role: 'tablist' });
     const content = h('div', { class: 'fp-tabcontent' });
     root.replaceChildren(h('div', { class: 'fp-page' },
-        h('h1', { class: 'fp-page__title', text: 'Panel de Mods' }), nav, content));
+        // Mismo título que FRK-EVENTS (clases de events.css): "FRK-" en blanco y "MODS" en rojo.
+        h('div', { class: 'ev-hero' }, h('h1', { class: 'ev-hero__title', text: 'FRK-' }, h('span', { class: 'text-accent', text: 'MODS' }))),
+        nav, content));
     let current = 'requests';
 
     function setTab(name) {
