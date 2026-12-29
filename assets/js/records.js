@@ -184,7 +184,7 @@ async function openSubmit() {
                 h('option', { value: '', text: 'Elige el nivel…' }),
                 levels.map((l) => h('option', { value: l.stem, text: '#' + l.rank + ' ' + l.name })));
             const percent = h('input', { class: 'fp-input', type: 'number', inputmode: 'numeric', min: '1', max: '100', placeholder: '100' });
-            const hz = h('input', { class: 'fp-input', type: 'number', inputmode: 'numeric', min: '30', max: '1000', placeholder: '60' });
+            const hz = h('input', { class: 'fp-input', type: 'number', inputmode: 'numeric', min: '15', max: '4000', placeholder: '60' });
             const link = h('input', { class: 'fp-input', type: 'url', maxlength: '300', placeholder: 'https://www.youtube.com/watch?v=…' });
             const note = h('textarea', { class: 'fp-input', rows: '2', maxlength: '300', placeholder: 'Nota opcional para el Mod' });
             const warn = h('div', { class: 'fp-muted fp-small', hidden: true });
@@ -200,7 +200,7 @@ async function openSubmit() {
                 const p = Number(percent.value); const z = Number(hz.value);
                 if (!select.value) return { error: 'Elige el nivel.' };
                 if (!Number.isInteger(p) || p < 1 || p > 100) return { error: 'El porcentaje debe ser un número entero de 1 a 100.' };
-                if (!Number.isInteger(z) || z < 30 || z > 1000) return { error: 'Los hz deben ser un número entero de 30 a 1000.' };
+                if (!Number.isInteger(z) || z < 15 || z > 4000) return { error: 'Los hz deben ser un número entero de 15 a 4000.' };
                 if (!HTTPS_RE.test(link.value.trim())) return { error: 'El enlace debe empezar por https://' };
                 return { payload: { list, kind: 'existing', level_file: select.value, link: link.value.trim(), percent: p, hz: z, note: note.value.trim() || undefined } };
             };
@@ -216,7 +216,7 @@ async function openSubmit() {
             const qualify = h('input', { class: 'fp-input', type: 'text', readonly: true, value: '100' });
             const password = h('input', { class: 'fp-input', type: 'text', maxlength: '100', placeholder: 'Free To Copy' });
             const percent = h('input', { class: 'fp-input', type: 'number', inputmode: 'numeric', min: '1', max: '100', placeholder: '100' });
-            const hz = h('input', { class: 'fp-input', type: 'number', inputmode: 'numeric', min: '30', max: '1000', placeholder: '60' });
+            const hz = h('input', { class: 'fp-input', type: 'number', inputmode: 'numeric', min: '15', max: '4000', placeholder: '60' });
             const note = h('textarea', { class: 'fp-input', rows: '2', maxlength: '300', placeholder: 'Nota opcional para el Mod' });
             const verifier = h('input', { class: 'fp-input', type: 'text', readonly: true, value: submitName || '(se asigna al enviar)' });
 
@@ -256,7 +256,7 @@ async function openSubmit() {
                 if (!HTTPS_RE.test(verification.value.trim())) return { error: 'El enlace de verificación debe empezar por https://' };
                 const q = 100; const p = Number(percent.value); const z = Number(hz.value);
                 if (!Number.isInteger(p) || p < 1 || p > 100) return { error: 'Tu porcentaje debe ser un entero de 1 a 100.' };
-                if (!Number.isInteger(z) || z < 30 || z > 1000) return { error: 'Los hz deben ser un entero de 30 a 1000.' };
+                if (!Number.isInteger(z) || z < 15 || z > 4000) return { error: 'Los hz deben ser un número entero de 15 a 4000.' };
                 return {
                     payload: {
                         list, kind: 'new', level_file: stem, percent: p, hz: z, note: note.value.trim() || undefined,
