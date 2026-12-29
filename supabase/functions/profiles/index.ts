@@ -513,7 +513,7 @@ const ACTIONS: Record<string, Action> = {
         // en un nivel nuevo el servidor usa el enlace de verificación como enlace del record
         p_link: kind === 'new' ? (optStr(body, 'link', 300) ?? '') : reqStr(body, 'link', 300),
         p_percent: reqInt(body, 'percent', 1, 100),
-        p_hz: reqInt(body, 'hz', 30, 1000),
+        p_hz: reqInt(body, 'hz', 15, 4000),
         p_note: optStr(body, 'note', 300),
         p_level_data: levelData,
       })
