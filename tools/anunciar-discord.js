@@ -7,6 +7,16 @@ const LISTAS = [
     { carpeta: 'data-lvl', nombre: 'List' },
     { carpeta: 'data-rising', nombre: 'Rising' },
 ];
+// Emotes del server (opcional). Formato: '<:nombre:123456789>' o, si es animado, '<a:nombre:123456789>'.
+// Se deja '' para no poner nada.
+const EMOTES = {
+    nivelNuevo: '<:emoji_15:1495689632640270376>',
+    record: '<:emoji_23:1503536996562370722>',
+    progreso: '<:emoji_8:1495688155297480834>',
+    resumen: '<:emoji_9:1495688217272385536>',
+    prueba: '',
+};
+const con = (emote, texto) => (emote ? `${emote} ${texto}` : texto);
 const MAX_AVISOS = 10; // más que esto en un solo push = carga masiva, se resume
 
 const { BEFORE, AFTER = 'HEAD', DISCORD_WEBHOOK_URL, DRY_RUN, PRUEBA } = process.env;
@@ -70,13 +80,14 @@ function buscarNovedades() {
             // Si el archivo estaba roto antes, arreglarlo no cuenta como novedad
             if (!viejo && antes.rotos.has(nivel.archivo)) continue;
             const donde = `**${limpio(nivel.nombre)}** (top ${nivel.posicion} de ${lista.nombre})`;
-            if (!viejo) avisos.push(`🆕 Nivel nuevo: ${donde}`);
+            if (!viejo) avisos.push(con(EMOTES.nivelNuevo, `Nivel nuevo: ${donde}`));
             for (const r of nivel.records) {
                 if (!r.user || baneados.has(r.user)) continue;
                 if (viejo && viejo.records.some((v) => mismoRecord(v, r))) continue;
                 const hecho = Number(r.percent) === 100 ? 'se pasó' : `llegó al ${Number(r.percent)}% en`;
                 const video = /^https:\/\/[^\s<>]+$/.test(r.link || '') ? ` · [video](<${r.link}>)` : '';
-                avisos.push(`🏆 **${limpio(r.user)}** ${hecho} ${donde}${video}`);
+                const emote = Number(r.percent) === 100 ? EMOTES.record : EMOTES.progreso;
+                avisos.push(con(emote, `**${limpio(r.user)}** ${hecho} ${donde}${video}`));
             }
         }
     }
@@ -96,14 +107,14 @@ async function enviar(content) {
 }
 
 async function main() {
-    if (PRUEBA) return enviar('✅ Prueba: los avisos de la Fraka List funcionan.');
+    if (PRUEBA) return enviar(con(EMOTES.prueba, 'Prueba: los avisos de la Fraka List funcionan.'));
     try { git('cat-file', '-e', `${BEFORE}^{commit}`); }
     catch { return console.log('No hay commit anterior para comparar.'); }
 
     const avisos = buscarNovedades();
     if (!avisos.length) return console.log('Sin novedades.');
     if (avisos.length > MAX_AVISOS) {
-        return enviar(`📋 La lista se actualizó con ${avisos.length} novedades: <${WEB}>`);
+        return enviar(con(EMOTES.resumen, `La lista se actualizó con ${avisos.length} novedades: <${WEB}>`));
     }
     // Discord corta en 2000 caracteres: se reparte en varios mensajes si hace falta
     let mensaje = '';
