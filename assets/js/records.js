@@ -8,7 +8,7 @@ const LIST_LABELS = { main: 'Lista', rising: 'Rising' };
 const STATUS_LABELS = {
     pending: ['Pendiente', 'pending'],
     in_review: ['En revisión', 'pending'],
-    approved: ['Aprobado · pendiente de publicar', 'confirmed'],
+    approved: ['Aprobado', 'confirmed'],
     rejected: ['Rechazado', 'rejected'],
     cancelled: ['Cancelado', 'cancelled'],
     expired: ['Caducado', 'expired'],
