@@ -40,6 +40,8 @@ function levelsLoaded() {
     return !!data && Object.values(data).some((levels) => levels && levels.length > 0);
 }
 
+let popup = null; // popup de un record abierto
+
 // Dibuja el panel dentro de "root". Solo se llama con una cuenta Mod.
 function mount(root) {
     const auth = window.frakaAuth;
@@ -161,14 +163,7 @@ function mount(root) {
             code, h('div', { class: 'fp-actions fp-actions--left' }, btn, status));
     }
 
-    function showApprovedModal(r) {
-        const mm = openModal('Record aprobado');
-        mm.body.append(
-            h('p', { class: 'fp-muted', text: 'Aprobado no significa publicado: no aparecerá en la web hasta que subas el archivo al repo.' }),
-            snippetBox(r));
-    }
-
-    function newLevelBox(r, win) {
+    function newLevelBox(r) {
         const d = r.level_data || {};
         const status = h('span', { class: 'fp-muted fp-small' });
         const open = () => {
@@ -208,6 +203,146 @@ function mount(root) {
         return nodes;
     }
 
+    function recordBadges(r) {
+        return [badge(listLabel(r.list)), badge(r.kind === 'new' ? 'Nivel nuevo' : 'Record nuevo'), statusBadge(r.status),
+            r.mine ? badge('Tuyo') : null, r.self_review ? badge('Autoaprobado') : null];
+    }
+
+    function submitterLines(r) {
+        const open = r.status === 'pending' || r.status === 'in_review';
+        return [
+            h('div', { class: 'fp-muted', text: 'Envía: ' + who(r.submitter) + ' · rol ' + ((r.submitter && r.submitter.role) || '?') + ' · se registrará como #' + r.user_name }),
+            h('div', { class: 'fp-muted fp-small', text: 'Enviado ' + fmtDate(r.created_at) + (open ? ' · caduca en ' + fmtRemaining(r.expires_at) : '') }),
+        ];
+    }
+
+    // Envío ya aprobado: solo consulta, no bloquea nada.
+    function openApproved(r) {
+        const pm = openModal('Record aprobado', { wide: true });
+        pm.body.append(
+            h('div', { class: 'fp-card__title' }, r.level_file, ' ', recordBadges(r)),
+            ...submitterLines(r), ...recordDetails(r),
+            r.kind === 'new' ? newLevelBox(r) : snippetBox(r));
+        popup = pm;
+        pm.onClose = () => { popup = null; };
+    }
+
+    // Revisión de un envío ya bloqueado a mi nombre. Todo ocurre en este mismo popup.
+    // Cerrarlo sin decidir libera el envío para otro Mod.
+    function openReview(r) {
+        let view = 'review'; // 'review' | 'reject' | 'done'
+        let busy = false;    // con una petición en curso no se puede cerrar
+        const pm = openModal('Revisar record', {
+            wide: true,
+            beforeDismiss: (reason) => {
+                if (busy) return false;
+                if (view === 'reject' && reason === 'esc') { showReview(); return false; }
+                return !(view === 'reject' && reason === 'outside'); // no perder el motivo por un clic fuera
+            },
+        });
+        popup = pm;
+        pm.onClose = () => {
+            popup = null;
+            const release = view === 'done' ? Promise.resolve() : call('release_record_review', { record_id: r.id });
+            release.catch((e) => auth.showMessage(errorText(e))).then(() => { if (content.isConnected) load(); });
+        };
+
+        const errorBox = () => h('div', { class: 'fp-error', hidden: true });
+        async function send(err, buttons, body) {
+            busy = true;
+            err.hidden = true;
+            buttons.forEach((b) => { b.disabled = true; });
+            try {
+                await call('finish_record_review', body);
+                return true;
+            } catch (e) {
+                err.hidden = false;
+                err.textContent = errorText(e);
+                buttons.forEach((b) => { b.disabled = false; });
+                return false;
+            } finally {
+                busy = false;
+            }
+        }
+
+        function showReview() {
+            view = 'review';
+            const err = errorBox();
+            const reject = h('button', { type: 'button', class: 'btn btn--secondary', text: 'Rechazar', onclick: () => showReject() });
+            const approve = h('button', {
+                type: 'button', class: 'btn btn--primary', text: 'Aprobar',
+                onclick: async () => {
+                    // La pestaña del generador se abre YA (dentro del clic) para que el navegador no la bloquee.
+                    const win = r.kind === 'new' ? window.open('about:blank', '_blank') : null;
+                    if (!await send(err, [approve, reject], { record_id: r.id, approve: true })) { if (win) win.close(); return; }
+                    const opened = r.kind !== 'new' || openGeneratorFor(r, win);
+                    showDone(opened);
+                },
+            });
+            pm.body.replaceChildren(
+                h('div', { class: 'fp-card__title' }, r.level_file, ' ', recordBadges({ ...r, status: 'in_review' })),
+                ...submitterLines(r), ...recordDetails(r),
+                r.kind === 'existing' ? snippetBox(r) : '',
+                r.mine ? h('div', { class: 'fp-muted fp-small', text: 'Es tu propio envío: si lo apruebas queda marcado como autoaprobado.' }) : '',
+                h('div', { class: 'fp-muted fp-small', text: 'Lo tienes bloqueado 15 minutos. Si cierras sin decidir, queda libre para otro Mod.' }),
+                err,
+                h('div', { class: 'fp-actions' }, reject, approve));
+        }
+
+        function showReject() {
+            view = 'reject';
+            const err = errorBox();
+            const input = h('textarea', { class: 'fp-input', rows: '4', maxlength: '300', 'aria-label': 'Motivo del rechazo' });
+            const back = h('button', { type: 'button', class: 'btn btn--secondary', text: 'Volver', onclick: () => showReview() });
+            const ok = h('button', {
+                type: 'button', class: 'btn btn--primary', text: 'Rechazar envío',
+                onclick: async () => {
+                    const note = input.value.trim();
+                    if (note.length < 3) { err.hidden = false; err.textContent = 'Escribe el motivo del rechazo (mínimo 3 caracteres).'; return; }
+                    if (!await send(err, [back, ok], { record_id: r.id, approve: false, note })) return;
+                    view = 'done';
+                    pm.close();
+                    auth.showMessage('Envío rechazado.');
+                },
+            });
+            pm.body.replaceChildren(
+                h('div', { class: 'fp-card__title', text: 'Rechazar ' + r.level_file + ' de #' + r.user_name }),
+                h('label', { class: 'fp-label', text: 'Motivo del rechazo (lo verá el usuario)' }),
+                input, err,
+                h('div', { class: 'fp-actions' }, back, ok));
+            input.focus();
+        }
+
+        function showDone(generatorOpened) {
+            view = 'done';
+            pm.body.replaceChildren(
+                h('div', { class: 'fp-card__title' }, r.level_file, ' ', badge('Aprobado', 'approved')),
+                h('p', { class: 'fp-muted', text: 'Aprobado no significa publicado: no aparecerá en la web hasta que subas el archivo al repo.' }),
+                generatorOpened ? '' : h('div', { class: 'fp-error', text: 'No se pudo abrir el generador. Usa el botón de abajo.' }),
+                r.kind === 'new' ? newLevelBox(r) : snippetBox(r),
+                h('div', { class: 'fp-actions' }, h('button', { type: 'button', class: 'btn btn--primary', text: 'Listo', onclick: () => pm.close() })));
+        }
+
+        showReview();
+        pm.modal.querySelector('.fp-close').focus(); // para que Enter no vuelva a pulsar "Revisar"
+    }
+
+    // Bloquea el envío y, si se pudo, abre el popup.
+    async function startReview(r, button) {
+        button.disabled = true;
+        try {
+            await call('start_record_review', { record_id: r.id });
+        } catch (e) {
+            auth.showMessage(errorText(e));
+            if (content.isConnected) await load();
+            return;
+        }
+        button.disabled = false;
+        // Si mientras tanto se salió del panel o de la pestaña, se suelta.
+        if (!button.isConnected) { call('release_record_review', { record_id: r.id }).catch(() => {}); return; }
+        if (!popup) openReview(r);
+    }
+
     async function renderRecords() {
         const data = await call('mod_records', { include_closed: showClosed }); if (current !== 'records' || !content.isConnected) return;
         markSeenLatest('records', data.records.filter((r) => r.status === 'pending').map((r) => r.created_at));
@@ -219,68 +354,24 @@ function mount(root) {
             content.replaceChildren(toolbar, h('p', { class: 'fp-muted', text: showClosed ? 'No hay envíos.' : 'No hay envíos por revisar.' }));
             return;
         }
-        const guardedReload = (fn) => guarded(async () => { await fn(); await load(); });
 
         content.replaceChildren(toolbar, ...data.records.map((r) => {
-            const open = r.status === 'pending' || r.status === 'in_review';
             const card = h('div', { class: 'fp-card' },
-                h('div', { class: 'fp-card__title' }, r.level_file, ' ', badge(listLabel(r.list)),
-                    badge(r.kind === 'new' ? 'Nivel nuevo' : 'Record nuevo'), statusBadge(r.status),
-                    r.mine ? badge('Tuyo') : null, r.self_review ? badge('Autoaprobado') : null),
-                h('div', { class: 'fp-muted', text: 'Envía: ' + who(r.submitter) + ' · rol ' + ((r.submitter && r.submitter.role) || '?') + ' · se registrará como #' + r.user_name }),
-                h('div', { class: 'fp-muted fp-small', text: 'Enviado ' + fmtDate(r.created_at) + (open ? ' · caduca en ' + fmtRemaining(r.expires_at) : '') }),
+                h('div', { class: 'fp-card__title' }, r.level_file, ' ', recordBadges(r)),
+                ...submitterLines(r),
                 r.review_note ? h('div', { class: 'fp-muted fp-small', text: 'Nota de revisión: ' + r.review_note }) : null);
 
+            const action = (text, cls, onClick) => card.append(h('div', { class: 'fp-actions' },
+                h('button', { type: 'button', class: 'btn ' + cls, text, onclick: (e) => onClick(e.currentTarget) })));
+
             if (r.status === 'pending') {
-                card.append(h('div', { class: 'fp-actions' }, h('button', {
-                    type: 'button', class: 'btn btn--primary', text: 'Revisar',
-                    onclick: () => guardedReload(() => call('start_record_review', { record_id: r.id })),
-                })));
-            } else if (r.status === 'in_review' && !r.locked_by_me) {
-                card.append(h('div', { class: 'fp-muted fp-small', text: 'Otro Mod lo está revisando ahora (bloqueo hasta ' + fmtDate(r.review_expires_at) + ').' }));
+                action('Revisar', 'btn--primary', (b) => startReview(r, b));
             } else if (r.status === 'in_review' && r.locked_by_me) {
-                card.append(...recordDetails(r));
-                if (r.kind === 'existing') card.append(snippetBox(r));
-                if (r.mine) card.append(h('div', { class: 'fp-muted fp-small', text: 'Es tu propio envío: si lo apruebas queda marcado como autoaprobado.' }));
-                card.append(h('div', { class: 'fp-muted fp-small', text: 'Lo tienes bloqueado para los demás Mods hasta ' + fmtDate(r.review_expires_at) + '.' }));
-                card.append(h('div', { class: 'fp-actions' },
-                    h('button', {
-                        type: 'button', class: 'btn btn--secondary', text: 'Soltar',
-                        onclick: () => guardedReload(() => call('release_record_review', { record_id: r.id })),
-                    }),
-                    h('button', {
-                        type: 'button', class: 'btn btn--secondary', text: 'Rechazar',
-                        onclick: () => guarded(async () => {
-                            const note = await ask('Rechazar envío', { label: 'Motivo del rechazo (lo verá el usuario)', required: true, confirmText: 'Rechazar' });
-                            if (note === null) return;
-                            await call('finish_record_review', { record_id: r.id, approve: false, note });
-                            auth.showMessage('Envío rechazado.');
-                            await load();
-                        }),
-                    }),
-                    h('button', {
-                        type: 'button', class: 'btn btn--primary', text: 'Aprobar',
-                        onclick: () => guarded(async () => {
-                            // La pestaña del generador se abre YA (dentro del clic) para que el navegador no la bloquee.
-                            const win = r.kind === 'new' ? window.open('about:blank', '_blank') : null;
-                            try {
-                                await call('finish_record_review', { record_id: r.id, approve: true });
-                            } catch (e) {
-                                if (win) win.close();
-                                throw e;
-                            }
-                            auth.showMessage('Aprobado. Recuerda: no está publicado hasta que subas el archivo.');
-                            if (r.kind === 'new') {
-                                if (!openGeneratorFor(r, win)) auth.showMessage('Aprobado, pero no se pudo abrir el generador. Ábrelo desde la pestaña Records con "Mostrar resueltos".');
-                            } else {
-                                showApprovedModal(r);
-                            }
-                            await load();
-                        }),
-                    })));
+                action('Continuar revisión', 'btn--primary', (b) => startReview(r, b));
+            } else if (r.status === 'in_review') {
+                card.append(h('div', { class: 'fp-muted fp-small', text: 'Otro Mod lo está revisando ahora (bloqueo hasta ' + fmtDate(r.review_expires_at) + ').' }));
             } else if (r.status === 'approved') {
-                card.append(...recordDetails(r));
-                card.append(r.kind === 'new' ? newLevelBox(r) : snippetBox(r));
+                action('Ver detalles', 'btn--secondary', () => openApproved(r));
             }
             return card;
         }));
@@ -392,7 +483,7 @@ function sync() {
     const root = document.getElementById('tab-mods');
     if (!root) return;
     clearTimeout(sessionTimer);
-    if (!onModsRoute()) { mountedFor = null; root.replaceChildren(); return; }
+    if (!onModsRoute()) { mountedFor = null; root.replaceChildren(); if (popup) popup.close(); return; }
 
     const status = (text) => root.replaceChildren(h('div', { class: 'fp-page' }, h('p', { class: 'fp-muted fp-page__status', text })));
     const acc = window.frakaAuth && window.frakaAuth.getAccount();
@@ -401,6 +492,7 @@ function sync() {
         return;
     }
     mountedFor = null;
+    if (popup) popup.close();
     const denied = 'Este apartado es solo para Mods. Inicia sesión con una cuenta Mod.';
     if (acc || authAnswered) { status(denied); return; }
     status('Comprobando tu sesión…');
