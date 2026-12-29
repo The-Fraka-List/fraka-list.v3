@@ -1,4 +1,4 @@
-// Panel de Mods (fase 2). Módulo ES. Abre con window.frakaModPanel.open().
+// Panel de Mods: pantalla propia en #mods. Módulo ES. Se abre con window.frakaModPanel.open().
 // Es solo una vista: cada acción la valida la Edge Function (rol Mod comprobado en vivo con Discord).
 import { h, fmtDate, fmtRemaining, errorText, openModal, ask, badge } from './fp-ui.js';
 import { recordSnippet, levelPath, openGeneratorFor, levelFileObject, copyText, statusBadge, listLabel } from './records.js';
@@ -21,7 +21,7 @@ function countRecords(nameKey, lists) {
     // Cuenta records en los JSON ya cargados por main.js (solo informativo para el Mod).
     const data = window.frakaData && window.frakaData.getLevels && window.frakaData.getLevels();
     const fp = window.FrakaProfiles;
-    if (!data || !fp) return null;
+    if (!data || !fp || !levelsLoaded()) return null;
     let n = 0;
     for (const [list, levels] of Object.entries(data)) {
         if (lists && !lists.includes(list)) continue;
@@ -34,17 +34,22 @@ function countRecords(nameKey, lists) {
     return n;
 }
 
-async function open() {
+// main.js carga los niveles de forma asíncrona: al recargar en #mods pueden no estar todavía.
+function levelsLoaded() {
+    const data = window.frakaData && window.frakaData.getLevels && window.frakaData.getLevels();
+    return !!data && Object.values(data).some((levels) => levels && levels.length > 0);
+}
+
+// Dibuja el panel dentro de "root". Solo se llama con una cuenta Mod.
+function mount(root) {
     const auth = window.frakaAuth;
-    const acc = auth && auth.getAccount();
-    if (!acc || acc.role !== 'mod') return;
     const call = (action, body) => auth.callProfiles(action, body);
-    const m = openModal('Panel de Mods', { wide: true });
 
     const tabs = { requests: 'Peticiones', records: 'Records', people: 'Personas', audit: 'Historial' };
     const nav = h('div', { class: 'fp-tabs', role: 'tablist' });
     const content = h('div', { class: 'fp-tabcontent' });
-    m.body.append(nav, content);
+    root.replaceChildren(h('div', { class: 'fp-page' },
+        h('h1', { class: 'fp-page__title', text: 'Panel de Mods' }), nav, content));
     let current = 'requests';
 
     function setTab(name) {
@@ -92,7 +97,7 @@ async function open() {
     }
 
     async function renderRequests() {
-        const { requests } = await call('mod_requests'); if (current !== 'requests') return;
+        const { requests } = await call('mod_requests'); if (current !== 'requests' || !content.isConnected) return;
         markSeenLatest('requests', requests.map((r) => r.created_at));
         if (!requests.length) { content.replaceChildren(h('p', { class: 'fp-muted', text: 'No hay peticiones abiertas.' })); return; }
         content.replaceChildren(...requests.map((r) => {
@@ -204,7 +209,7 @@ async function open() {
     }
 
     async function renderRecords() {
-        const data = await call('mod_records', { include_closed: showClosed }); if (current !== 'records') return;
+        const data = await call('mod_records', { include_closed: showClosed }); if (current !== 'records' || !content.isConnected) return;
         markSeenLatest('records', data.records.filter((r) => r.status === 'pending').map((r) => r.created_at));
         setRecordsBadge(data.pending_count);
         const toggle = h('input', { type: 'checkbox', checked: showClosed || null });
@@ -282,7 +287,7 @@ async function open() {
     }
 
     async function renderPeople() {
-        const { people } = await call('mod_people'); if (current !== 'people') return;
+        const { people } = await call('mod_people'); if (current !== 'people' || !content.isConnected) return;
         const search = h('input', { type: 'search', class: 'fp-input', placeholder: 'Buscar por nombre, alias o @usuario…', 'aria-label': 'Buscar' });
         const list = h('div', { class: 'fp-list' });
         const norm = (s) => (window.FrakaProfiles ? window.FrakaProfiles.normalize(s) : String(s || '').toLowerCase());
@@ -348,7 +353,7 @@ async function open() {
     }
 
     async function renderAudit() {
-        const { log } = await call('mod_audit', { limit: 100 }); if (current !== 'audit') return;
+        const { log } = await call('mod_audit', { limit: 100 }); if (current !== 'audit' || !content.isConnected) return;
         if (!log.length) { content.replaceChildren(h('p', { class: 'fp-muted', text: 'Sin actividad registrada.' })); return; }
         content.replaceChildren(h('div', { class: 'fp-list' }, log.map((e) => {
             const d = e.details && typeof e.details === 'object' ? e.details : {};
@@ -363,6 +368,52 @@ async function open() {
     setTab('requests');
     // Contador de pendientes en la pestaña Records desde el principio (si falla, se ignora)
     call('mod_records').then((d) => setRecordsBadge(d.pending_count)).catch(() => {});
+
+    // Si los niveles aún no habían cargado, se vuelve a pintar la pestaña cuando estén.
+    if (!levelsLoaded()) {
+        let tries = 0;
+        const wait = setInterval(() => {
+            if (!content.isConnected || ++tries > 60) { clearInterval(wait); return; }
+            if (levelsLoaded()) { clearInterval(wait); if (current === 'requests' || current === 'records') load(); }
+        }, 500);
+    }
 }
 
+// ── Ruta #mods ───────────────────────────────────────────────────────────
+let mountedFor = null; // discord_id del Mod para el que está dibujado
+let authAnswered = false;
+let sessionTimer = null;
+
+function onModsRoute() {
+    return window.location.hash.replace(/^#\/*/, '').split('/')[0].toLowerCase() === 'mods';
+}
+
+function sync() {
+    const root = document.getElementById('tab-mods');
+    if (!root) return;
+    clearTimeout(sessionTimer);
+    if (!onModsRoute()) { mountedFor = null; root.replaceChildren(); return; }
+
+    const status = (text) => root.replaceChildren(h('div', { class: 'fp-page' }, h('p', { class: 'fp-muted fp-page__status', text })));
+    const acc = window.frakaAuth && window.frakaAuth.getAccount();
+    if (acc && acc.role === 'mod') {
+        if (mountedFor !== acc.discord_id) { mountedFor = acc.discord_id; mount(root); }
+        return;
+    }
+    mountedFor = null;
+    const denied = 'Este apartado es solo para Mods. Inicia sesión con una cuenta Mod.';
+    if (acc || authAnswered) { status(denied); return; }
+    status('Comprobando tu sesión…');
+    sessionTimer = setTimeout(() => status(denied), 8000);
+}
+
+function open() {
+    if (!onModsRoute()) { window.location.hash = 'mods'; return; } // hashchange llama a sync()
+    mountedFor = null; // ya estaba en el panel: se vuelve a cargar
+    sync();
+}
+
+window.addEventListener('hashchange', sync);
+window.addEventListener('fraka-auth-change', () => { authAnswered = true; sync(); });
 window.frakaModPanel = { open };
+sync();
