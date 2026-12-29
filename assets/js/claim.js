@@ -4,7 +4,7 @@ import { h, fmtDate, fmtRemaining, errorText, openModal, badge } from './fp-ui.j
 
 const ACTIVE = new Set(['pending', 'approved']);
 const STATUS_LABELS = {
-    pending: 'Pendiente de aprobación', approved: 'Aprobada: falta tu confirmación', rejected: 'Rechazada',
+    pending: 'Pendiente de aprobación', approved: 'Aprobada', rejected: 'Rechazada',
     confirmed: 'Vinculada', cancelled: 'Cancelada', expired: 'Caducada',
 };
 const LIST_LABELS = { main: 'Lista', rising: 'Rising' };
@@ -54,13 +54,12 @@ async function open() {
                 active.message ? h('div', { class: 'fp-muted', text: 'Tu mensaje: ' + active.message }) : null);
             const err = h('div', { class: 'fp-error', hidden: true });
             const actions = h('div', { class: 'fp-actions' });
-            const run = async (action, okMsg, reload) => {
+            const run = async (action, okMsg) => {
                 err.hidden = true;
                 actions.querySelectorAll('button').forEach((b) => { b.disabled = true; });
                 try {
                     await auth.callProfiles(action, { request_id: active.id });
                     auth.showMessage(okMsg);
-                    if (reload) { window.location.reload(); return; }
                     await render();
                 } catch (e) {
                     err.hidden = false; err.textContent = errorText(e);
@@ -69,17 +68,11 @@ async function open() {
             };
             if (active.status === 'pending') {
                 const t = h('div', { class: 'fp-muted' });
-                const upd = () => { t.textContent = 'Un Mod debe aprobarla. Caduca en ' + fmtRemaining(active.expires_at) + '.'; };
+                const upd = () => { t.textContent = 'Cuando un Mod la apruebe, el perfil se vincula solo. Caduca en ' + fmtRemaining(active.expires_at) + '.'; };
                 upd(); timer = setInterval(upd, 30000);
                 card.append(t);
-            } else {
-                const t = h('div', { class: 'fp-muted' });
-                const upd = () => { t.textContent = 'Confirma antes de que pasen 48 h desde la aprobación. Tiempo restante: ' + fmtRemaining(active.approval_expires_at) + '.'; };
-                upd(); timer = setInterval(upd, 15000);
-                card.append(t);
-                actions.append(h('button', { type: 'button', class: 'btn btn--primary', text: 'Confirmar vinculación', onclick: () => run('confirm_claim', 'Perfil vinculado.', true) }));
             }
-            actions.append(h('button', { type: 'button', class: 'btn btn--secondary', text: 'Cancelar petición', onclick: () => run('cancel_claim', 'Petición cancelada.', false) }));
+            actions.append(h('button', { type: 'button', class: 'btn btn--secondary', text: 'Cancelar petición', onclick: () => run('cancel_claim', 'Petición cancelada.') }));
             card.append(err, actions);
             nodes.push(card);
         } else {
