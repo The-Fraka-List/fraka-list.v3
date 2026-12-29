@@ -49,6 +49,12 @@
             "link": "https://youtu.be/R8zksUe4Ta0",
             "percent": 100,
             "hz": 90
+        },
+        {
+           "user": "aku_maybe",
+           "link": "https://www.youtube.com/watch?v=R8zksUe4Ta0",
+           "percent": 100,
+           "hz": 144
         }
     ]
 }
