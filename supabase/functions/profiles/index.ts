@@ -606,6 +606,7 @@ const ACTIONS: Record<string, Action> = {
         pending_count: open.filter((r) => r.status === 'pending').length,
         records: [...open, ...closed].map((r) => {
           const a = accBy.get(r.submitter_user_id)
+          const rv = r.status === 'in_review' ? accBy.get(r.reviewer_user_id) : null
           return {
             id: r.id, list: r.list, kind: r.kind, user_name: r.user_name, level_file: r.level_file,
             link: r.link, percent: r.percent, hz: r.hz, note: r.note, level_data: r.level_data,
@@ -615,6 +616,7 @@ const ACTIONS: Record<string, Action> = {
             mine: r.submitter_user_id === user.id,
             locked_by_me: r.status === 'in_review' && r.reviewer_user_id === user.id,
             reviewer_discord_id: r.reviewer_discord_id,
+            reviewer_name: rv ? (rv.nick || rv.global_name || rv.username) : null,
             submitter: a && {
               discord_id: a.discord_id, role: a.role, status: a.status, username: a.username,
               display_name: a.nick || a.global_name || a.username, avatar_url: avatarUrl(a.discord_id, a.avatar_hash),
