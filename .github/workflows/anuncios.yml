@@ -1,0 +1,30 @@
+name: Avisos en Discord
+
+on:
+  push:
+    branches: [main]
+    paths: ['data-lvl/**', 'data-rising/**']
+  workflow_dispatch: {}   # botón "Run workflow": manda un mensaje de prueba
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avisos-discord
+  cancel-in-progress: false
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # hace falta el historial para comparar
+      - name: Publicar novedades
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          PRUEBA: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: node tools/anunciar-discord.js
