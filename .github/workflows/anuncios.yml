@@ -26,5 +26,6 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
           PRUEBA: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: node tools/anunciar-discord.js
