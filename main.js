@@ -220,6 +220,9 @@ function getMaxPointsForPosition(topPosition) {
     return Math.round(points * 100) / 100;
 }
 
+const PROGRESS_MIN = 50;
+const PROGRESS_POINTS_FACTOR = 0.3;
+
 function copyToClipboard(text) {
     navigator.clipboard.writeText(text).then(() => {
         const toast = document.createElement('div');
@@ -1446,7 +1449,7 @@ function renderDetalleNivel(nivel, detailPanelId, recordUser = null) {
                 </div>
                 <div style="background: var(--bg-base); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); text-align: center;">
                     <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Requisito Mín.</div>
-                    <div class="text-mono" style="font-size: 1.1rem; font-weight: bold; margin-top: 4px;">${nivel.percentToQualify}%</div>
+                    <div class="text-mono" style="font-size: 1.1rem; font-weight: bold; margin-top: 4px;">${PROGRESS_MIN}%</div>
                 </div>
             </div>
 
@@ -1508,8 +1511,8 @@ function openPlayerModal(playerData, storageKey = 'leaderboardPlayers') {
             </div>
             <div style="background: var(--bg-base); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); text-align: center;">
                 <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--space-2);">Hardest</div>
-                <div style="font-size: 0.9rem; color: var(--text-primary); font-weight: 600;">${playerData.hardest.name}</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">(Top ${playerData.hardest.rank})</div>
+                <div style="font-size: 0.9rem; color: var(--text-primary); font-weight: 600;">${playerData.hardest.name || '—'}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">${playerData.hardest.name ? `(Top ${playerData.hardest.rank})` : ''}</div>
             </div>
         </div>
         
@@ -1660,9 +1663,16 @@ niveles.forEach(nivel => {
     
     const nombreNivelSeguro = nivel.name || "Nivel Desconocido";
 
+    const mejores = new Map();
     nivel.records.forEach(record => {
         const ident = identifyPlayer(record.user, listaLeaderboard);
-        if (!ident) return;
+        const percent = Number(record.percent);
+        if (!ident || !(percent >= PROGRESS_MIN && percent <= 100)) return;
+        const previo = mejores.get(ident.key);
+        if (!previo || percent > previo.percent) mejores.set(ident.key, { ident, record, percent });
+    });
+
+    mejores.forEach(({ ident, record, percent }) => {
         const username = ident.key;
 
         if (!playerRegistry[username]) {
@@ -1674,7 +1684,7 @@ niveles.forEach(nivel => {
                 points: 0,
                 completions: 0,
                 listProgress: 0,
-                hardest: { name: nombreNivelSeguro, rank: topPosition },
+                hardest: { name: null, rank: Infinity },
                 completedLevels: [],
                 progressLevels: []
             };
@@ -1682,7 +1692,7 @@ niveles.forEach(nivel => {
 
         const p = playerRegistry[username];
 
-        if (record.percent === 100) {
+        if (percent === 100) {
             p.points += maxLevelPoints;
             p.completions += 1;
             p.completedLevels.push({
@@ -1690,18 +1700,18 @@ niveles.forEach(nivel => {
                 rank: nivel.rank,
                 video: record.link || null
             });
-        } else if (record.percent >= parseInt(nivel.percentToQualify || 50)) {
-            const progressScore = maxLevelPoints * (record.percent / 100) * 0.4;
+        } else {
+            const progressScore = maxLevelPoints * PROGRESS_POINTS_FACTOR;
             p.points += Math.round(progressScore * 100) / 100;
             p.listProgress += 1;
             p.progressLevels.push({
                 level: nombreNivelSeguro,
-                percent: record.percent,
+                percent,
                 video: record.link || null
             });
         }
 
-        if (record.percent === 100 && topPosition < p.hardest.rank) {
+        if (percent === 100 && topPosition < p.hardest.rank) {
             p.hardest.name = nombreNivelSeguro;
             p.hardest.rank = topPosition;
         }
@@ -1733,6 +1743,17 @@ niveles.forEach(nivel => {
     // Store players globally for modal
     window[storageKey] = rankedPlayers;
 
+    // Misma regla que el perfil: foto de Discord si está reclamado; si no, la de
+    // assets/img/pfp/ y, si no existe ninguna, default.png.
+    const avatarImg = player => {
+        const discord = Boolean(player.claimed && player.avatarUrl);
+        return `<img class="lbx-avatar" alt="" loading="lazy" decoding="async"
+            src="${escapeHtml(discord ? player.avatarUrl : getAvatarSrc(player.name, 0))}"
+            data-avatar-username="${escapeHtml(player.name)}"
+            data-avatar-attempt="${discord ? '-1' : '0'}"
+            onerror="handleAvatarError(this)">`;
+    };
+
     // MOBILE VERSION
     let htmlMobile = `<div class="leaderboard-mobile">`;
     rankedPlayers.forEach((player, idx) => {
@@ -1740,6 +1761,7 @@ niveles.forEach(nivel => {
         htmlMobile += `
             <div class="leaderboard-mobile-row" onclick="window.location.hash = 'player/' + encodeURIComponent(window.${storageKey}[${idx}].name) + '${profileSourcePath}'">
                 <div class="leaderboard-mobile-rank">#${rank}</div>
+                ${avatarImg(player)}
                 <div class="leaderboard-mobile-name">${escapeHtml(player.displayName || player.name)}</div>
                 <div class="leaderboard-mobile-arrow">→</div>
             </div>
@@ -1777,16 +1799,20 @@ niveles.forEach(nivel => {
                 style="border-bottom: 1px solid var(--border); transition: background var(--transition-fast); cursor: pointer;"
                 onmouseover="this.style.background='var(--bg-elevated)'"
                 onmouseout="this.style.background='transparent'">
-                <td class="text-mono" style="padding: var(--space-4); font-weight: 700; font-size: 1.1rem; color: var(--accent-light);">${medal}</td>
-                <td style="padding: var(--space-4); font-weight: 600; color: var(--text-primary);">${escapeHtml(player.displayName || player.name)}</td>
+                <td class="lbx-rank">${medal}</td>
+                <td style="padding: var(--space-3) var(--space-4); font-weight: 600; color: var(--text-primary);">
+                    <div class="lbx-player">${avatarImg(player)}<span>${escapeHtml(player.displayName || player.name)}</span></div>
+                </td>
                 <td class="text-mono" style="padding: var(--space-4); font-weight: 700; color: #fff;">
                     ${player.points.toFixed(2)} <span style="font-size: 0.8rem; color: var(--accent-light);">PTS</span>
                 </td>
                 <td style="padding: var(--space-4); text-align: center; color: var(--text-primary);">${player.completions}</td>
                 <td style="padding: var(--space-4); text-align: center; color: var(--text-secondary);">${player.listProgress}</td>
                 <td style="padding: var(--space-4); font-size: 0.9rem; color: var(--accent-light); font-style: italic;">
-                    ${player.hardest.name}
-                    <span style="color: var(--text-muted); font-size: 0.8rem; font-family: var(--font-mono);">(Top ${player.hardest.rank})</span>
+                    ${player.hardest.name
+                        ? `${player.hardest.name}
+                    <span style="color: var(--text-muted); font-size: 0.8rem; font-family: var(--font-mono);">(Top ${player.hardest.rank})</span>`
+                        : '—'}
                 </td>
             </tr>
         `;

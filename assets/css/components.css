@@ -2091,3 +2091,44 @@ body.legacy-mode .copy-toast {
 *::-webkit-scrollbar-button:horizontal:increment {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath fill='%23b22222' d='m9 5-8 4V1z'/%3E%3C/svg%3E") !important;
 }
+
+/* ── Leaderboard: márgenes, puesto y foto (List y Rising) ── */
+@media (min-width: 769px) {
+    #leaderboard-container,
+    .rising-leaderboard-content,
+    .rising-leaderboard-hero {
+        padding-inline: 8%;
+        box-sizing: border-box;
+    }
+    #leaderboard-container { padding-bottom: var(--space-6); }
+}
+
+.lbx-rank {
+    padding: var(--space-3) var(--space-4);
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: #ad1f1f;
+    text-shadow: 0 0 10px rgb(0, 0, 0);
+    white-space: nowrap;
+}
+
+.lbx-player {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.lbx-avatar {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--bg-elevated);
+    border: 2px solid var(--border);
+}
+
+.leaderboard-mobile-row .leaderboard-mobile-rank { font-weight: 900; color: #ff4a4a; }
+.leaderboard-mobile-row .leaderboard-mobile-name { flex: 1; min-width: 0; }
