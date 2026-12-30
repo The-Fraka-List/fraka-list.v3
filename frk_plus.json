@@ -30,7 +30,7 @@
   {
     "lista": "List",
     "user": "Zorra",
-    "etiquetas": ["List-helper"],
+    "etiquetas": ["List-helper", "best-helper"],
     "degradado": [""],
     "opacidad": 0
   },
