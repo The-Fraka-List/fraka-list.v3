@@ -318,7 +318,7 @@ const RECORD_COLUMNS =
   'id, list, kind, user_name, level_file, link, percent, hz, note, status, created_at, expires_at, reviewed_at, review_note'
 const RECORD_ACTIVE = ['pending', 'in_review']
 const RECORD_CLOSED = ['approved', 'rejected', 'cancelled', 'expired']
-const MAX_ACTIVE_RECORDS = 4
+const MAX_ACTIVE_RECORDS = 15
 
 const ACTIONS: Record<string, Action> = {
   // ---- usuario -----------------------------------------------------------
