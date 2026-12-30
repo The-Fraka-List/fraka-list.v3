@@ -846,6 +846,7 @@ function renderPlayerProfileCard(username) {
                 <div class="profile-identity__text">
                     <h1 class="profile-card__name">${escapeHtml(shownName)}</h1>
                     ${handlesMarkup}
+                    ${window.FrkPlus ? window.FrkPlus.html(username, profileData.source, false) : ''}
                 </div>
             </div>
         </div>
@@ -1112,6 +1113,7 @@ async function cargarNivelesConBaneos(carpetaDatos, archivoIndice) {
 async function inicializarSitio() {
     try {
         if (window.FrakaProfiles) await window.FrakaProfiles.ready;
+        if (window.FrkPlus) await window.FrkPlus.ready;
         const resultadoList = await cargarNivelesConBaneos('data-lvl', '_list.json');
         globalLevels = resultadoList.niveles;
         let bugs = resultadoList.bugs;
@@ -1754,15 +1756,23 @@ niveles.forEach(nivel => {
             onerror="handleAvatarError(this)">`;
     };
 
+    // Primera etiqueta de FRK Plus junto al nombre.
+    const listaPlus = isRisingLeaderboard ? 'rising' : 'list';
+    const etiquetaLb = player => window.FrkPlus ? window.FrkPlus.html(player.name, listaPlus, true) : '';
+
+    // Degradado de FRK Plus para la fila completa.
+    const placaLb = player => (window.FrkPlus && window.FrkPlus.placa(player.name, listaPlus)) || { clase: '', estilo: '' };
+
     // MOBILE VERSION
     let htmlMobile = `<div class="leaderboard-mobile">`;
     rankedPlayers.forEach((player, idx) => {
         const rank = idx + 1;
+        const placa = placaLb(player);
         htmlMobile += `
-            <div class="leaderboard-mobile-row" onclick="window.location.hash = 'player/' + encodeURIComponent(window.${storageKey}[${idx}].name) + '${profileSourcePath}'">
+            <div class="leaderboard-mobile-row ${placa.clase}" style="${placa.estilo}" onclick="window.location.hash = 'player/' + encodeURIComponent(window.${storageKey}[${idx}].name) + '${profileSourcePath}'">
                 <div class="leaderboard-mobile-rank">#${rank}</div>
                 ${avatarImg(player)}
-                <div class="leaderboard-mobile-name">${escapeHtml(player.displayName || player.name)}</div>
+                <div class="leaderboard-mobile-name">${escapeHtml(player.displayName || player.name)}${etiquetaLb(player)}</div>
                 <div class="leaderboard-mobile-arrow">→</div>
             </div>
         `;
@@ -1792,16 +1802,18 @@ niveles.forEach(nivel => {
         if (idx === 0) medal = '#1';
         if (idx === 1) medal = '#2';
         if (idx === 2) medal = '#3';
+        const placa = placaLb(player);
 
         htmlTable += `
             <tr
+                class="${placa.clase}"
                 onclick='window.location.hash = "player/" + encodeURIComponent(window.${storageKey}[${idx}].name) + "${profileSourcePath}"'
-                style="border-bottom: 1px solid var(--border); transition: background var(--transition-fast); cursor: pointer;"
+                style="${placa.estilo}border-bottom: 1px solid var(--border); transition: background var(--transition-fast); cursor: pointer;"
                 onmouseover="this.style.background='var(--bg-elevated)'"
                 onmouseout="this.style.background='transparent'">
                 <td class="lbx-rank">${medal}</td>
                 <td style="padding: var(--space-3) var(--space-4); font-weight: 600; color: var(--text-primary);">
-                    <div class="lbx-player">${avatarImg(player)}<span>${escapeHtml(player.displayName || player.name)}</span></div>
+                    <div class="lbx-player">${avatarImg(player)}<span>${escapeHtml(player.displayName || player.name)}</span>${etiquetaLb(player)}</div>
                 </td>
                 <td class="text-mono" style="padding: var(--space-4); font-weight: 700; color: #fff;">
                     ${player.points.toFixed(2)} <span style="font-size: 0.8rem; color: var(--accent-light);">PTS</span>
