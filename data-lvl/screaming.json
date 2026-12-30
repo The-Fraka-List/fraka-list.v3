@@ -2,9 +2,7 @@
     "id": 123964123,
     "name": "Screaming",
     "author": "xSlendy",
-    "creators": [
-        "xSlendy"
-    ],
+    "creators": ["xSlendy"],
     "verifier": "ramxzs507",
     "verification": "https://youtu.be/JPTHLYEDxPQ",
     "percentToQualify": "100",
@@ -15,6 +13,6 @@
             "link": "https://youtu.be/JPTHLYEDxPQ",
             "percent": 100,
             "hz": 240
-        },
+        }
     ]
 }
