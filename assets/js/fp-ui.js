@@ -47,7 +47,7 @@ const ERROR_TEXT = {
     discord_error: 'Discord no respondió. Intenta de nuevo en un momento.',
     network: 'No se pudo conectar. Revisa tu conexión.',
     // records (fase 3)
-    limit_reached: 'Ya tienes 4 envíos activos. Espera a que un Mod resuelva alguno o cancela uno pendiente.',
+    limit_reached: 'Ya tienes 15 envíos activos. Espera a que un Mod resuelva alguno o cancela uno pendiente.',
     duplicate_active: 'Ya tienes un envío activo para ese nivel en esa lista.',
     list_not_allowed: 'Tu rol no permite enviar a esa lista.',
     in_review_by_other: 'Otro Mod ya está revisando este envío.',
