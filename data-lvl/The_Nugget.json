@@ -1,0 +1,44 @@
+{
+    "id": 149909897,
+    "name": "The Nugget (Unrated)",
+    "author": "aguileraz",
+    "creators": [
+        "whlt"
+    ],
+    "verifier": "S3b4s506_",
+    "verification": "https://youtu.be/XrVoKImnHjA?si=NC7o5nLM6BViwM-a",
+    "percentToQualify": "100",
+    "password": "sebas- glai, fiumba, kepta aguileraz",
+    "records": [
+        {
+            "user": "S3b4s506_",
+            "link": "https://youtu.be/XrVoKImnHjA?si=NC7o5nLM6BViwM-a",
+            "percent": 100,
+            "hz": 240
+        },
+        {
+            "user": "TheGlaiCat",
+            "link": "https://youtu.be",
+            "percent": 100,
+            "hz": 240
+        },
+        {
+            "user": "Fiumba_47",
+            "link": "https://youtu.be",
+            "percent": 100,
+            "hz": 236
+        },
+        {
+            "user": "Kepta_bb",
+            "link": "https://youtu.be",
+            "percent": 100,
+            "hz": 720
+        },
+        {
+            "user": "aguileraz",
+            "link": "https://youtu.be",
+            "percent": 100,
+            "hz": 180
+        }
+    ]
+}
