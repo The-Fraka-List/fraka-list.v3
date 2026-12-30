@@ -1,0 +1,20 @@
+{
+    "id": 95565191,
+    "name": "Plasmatic",
+    "author": "JumpingTheory",
+    "creators": [
+        "JumpingTheory"
+    ],
+    "verifier": "agustin7415",
+    "verification": "https://youtu.be/rSrHQRUshO4?si=h9nOUZaJpr-jpdmZ",
+    "percentToQualify": "100",
+    "password": "Free To Copy",
+    "records": [
+        {
+            "user": "agustin7415",
+            "link": "https://youtu.be/rSrHQRUshO4?si=h9nOUZaJpr-jpdmZ",
+            "percent": 100,
+            "hz": 75
+        }
+    ]
+}
