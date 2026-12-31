@@ -40,7 +40,7 @@ Solamente se mete los RECORDS de las personas activas y que tengan el rol FRAKA 
         { nombre: 'Aku', url: null },
         { nombre: 'juniorlock123', url: null, perfil: 'Juniorlock' },
         { nombre: 'Toxic', url: null },
-        { nombre: 'flippy', url: null },
+        { nombre: 'flippyxdxd', url: null },
         { nombre: 'bloxxy0497', url: null }
     ],
 
