@@ -274,6 +274,12 @@ function escapeHtml(value) {
     })[ch]);
 }
 
+// Para href: solo deja pasar direcciones web (bloquea "javascript:" y similares) y las escapa.
+function safeUrl(url) {
+    const text = String(url ?? '').trim();
+    return /^https?:\/\//i.test(text) ? escapeHtml(text) : '#';
+}
+
 // ── Identidad de jugadores (fase 2) ──────────────────────────────────────
 // profiles.js (Supabase) resuelve alias y perfiles reclamados. Si no cargó, todo se comporta como antes.
 function identifyPlayer(raw, list) {
@@ -334,8 +340,8 @@ function renderPlayerProfileStats(username) {
     const progressData = getPlayerProfileProgressData(username);
     const hardest = completedLevels[0] || null;
     const hardestRecordLink = hardest && typeof hardest.video === 'string' && hardest.video.trim()
-        ? hardest.video
-        : '';
+        ? safeUrl(hardest.video) // ya sale escapado
+        : '#';
     const percentageValue = player && progressData.percentage !== null
         ? `${progressData.percentage}%`
         : '—';
@@ -344,9 +350,9 @@ function renderPlayerProfileStats(username) {
         ? 'Extremes completados (Rising)'
         : 'Extremes completados (List + Legacy)';
     const hardestValue = hardest
-        ? hardestRecordLink
-            ? `<a class="profile-stat-card__link" href="${hardestRecordLink}" target="_blank" rel="noopener noreferrer">${hardest.level}</a>`
-            : hardest.level
+        ? hardestRecordLink !== '#'
+            ? `<a class="profile-stat-card__link" href="${hardestRecordLink}" target="_blank" rel="noopener noreferrer">${escapeHtml(hardest.level)}</a>`
+            : escapeHtml(hardest.level)
         : '—';
 
     panel.innerHTML = `
@@ -362,7 +368,7 @@ function renderPlayerProfileStats(username) {
             <span class="profile-stat-card__value">${player ? completedLevels.length : '—'}</span>
             <span class="profile-stat-card__label">${completionLabel}</span>
         </article>
-        <article class="profile-stat-card${hardestRecordLink ? ' profile-stat-card--linked' : ''}">
+        <article class="profile-stat-card${hardestRecordLink !== '#' ? ' profile-stat-card--linked' : ''}">
             <span class="profile-stat-card__value profile-stat-card__value--hardest">${hardestValue}</span>
             <span class="profile-stat-card__label">Hardest</span>
         </article>
@@ -787,7 +793,7 @@ function renderPlayerProfileCard(username) {
     const hardestLevel = hardest
         ? profileData.levels.find(level => level.rank === hardest.rank)
         : null;
-    const videoId = hardestLevel ? getYouTubeVideoId(hardestLevel.verification) : '';
+    const videoId = hardestLevel ? encodeURIComponent(getYouTubeVideoId(hardestLevel.verification)) : '';
     const imageMarkup = videoId
         ? `<img
                 class="profile-banner__image"
@@ -799,14 +805,14 @@ function renderPlayerProfileCard(username) {
                 loading="lazy"
                 width="1280"
                 height="720"
-                alt="Miniatura de ${hardestLevel.name}"
+                alt="Miniatura de ${escapeHtml(hardestLevel.name)}"
             >`
         : '';
     const fallbackText = hardest
-        ? `#${hardest.rank} ${hardest.level}`
+        ? `#${hardest.rank} ${escapeHtml(hardest.level)}`
         : '';
     const hardestLabel = hardest
-        ? `<span class="profile-banner__hardest">#${hardest.rank} ${hardest.level}</span>`
+        ? `<span class="profile-banner__hardest">#${hardest.rank} ${escapeHtml(hardest.level)}</span>`
         : '';
     const rankLabel = profileData.rank === null ? '—' : `#${profileData.rank}`;
     const ident = identifyPlayer(username, profileData.source === 'rising' ? 'rising' : 'main');
@@ -1182,8 +1188,8 @@ function renderBugTab(bugs) {
     const list = document.getElementById('bug-tab-list');
     list.innerHTML = bugs.map(b => `
         <li class="bug-tab__item">
-            <div class="bug-tab__item-file">${b.file}</div>
-            <div class="bug-tab__item-reason">${b.reason}</div>
+            <div class="bug-tab__item-file">${escapeHtml(b.file)}</div>
+            <div class="bug-tab__item-reason">${escapeHtml(b.reason)}</div>
         </li>
     `).join('');
 
@@ -1266,8 +1272,8 @@ function renderNivelesEnSidebar(niveles, sidebarElId, idPrefix, onClickFn, selec
         item.innerHTML = `
             <div class="text-accent text-mono" style="font-size: 1.3rem; font-weight: 700; min-width: 45px;">#${nivel.rank}</div>
             <div style="flex: 1;">
-                <div class="text-display level-card__name" style="font-weight: 600; font-size: 1.15rem; color: var(--text-primary); line-height: 1.2;">${nivel.name}</div>
-                <div class="level-card__creator" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;">por ${getCreatorPrimary(nivel.creators, nivel.author)}</div>
+                <div class="text-display level-card__name" style="font-weight: 600; font-size: 1.15rem; color: var(--text-primary); line-height: 1.2;">${escapeHtml(nivel.name)}</div>
+                <div class="level-card__creator" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;">por ${escapeHtml(getCreatorPrimary(nivel.creators, nivel.author))}</div>
             </div>
         `;
         sidebar.appendChild(item);
@@ -1401,10 +1407,10 @@ function renderDetalleNivel(nivel, detailPanelId, recordUser = null) {
                 <li style="background: var(--bg-base); border: 1px solid var(--border); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center;">
                     <div>
                         <span style="font-weight: 600; color: var(--text-primary);">${escapeHtml(recordDisplayName(rec.user))}</span>
-                        <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: var(--space-2); font-family: var(--font-mono);">${rec.hz ? rec.hz + 'Hz' : ''}</span>
+                        <span style="font-size: 0.8rem; color: var(--text-muted); margin-left: var(--space-2); font-family: var(--font-mono);">${rec.hz ? escapeHtml(rec.hz) + 'Hz' : ''}</span>
                     </div>
-                    <a href="${rec.link}" target="_blank" class="text-cyan text-mono" style="font-weight: 700; text-decoration: none; font-size: 1rem;">
-                        ${rec.percent}% <span style="font-size: 0.75rem;">↗</span>
+                    <a href="${safeUrl(rec.link)}" target="_blank" rel="noopener noreferrer" class="text-cyan text-mono" style="font-weight: 700; text-decoration: none; font-size: 1rem;">
+                        ${escapeHtml(rec.percent)}% <span style="font-size: 0.75rem;">↗</span>
                     </a>
                 </li>
             `;
@@ -1422,9 +1428,9 @@ function renderDetalleNivel(nivel, detailPanelId, recordUser = null) {
         <button type="button" class="mobile-detail-back" onclick="volverALista('${backRoute}')">← Volver</button>
         <div class="card" style="padding: var(--space-6); background: var(--bg-surface); border: 1px solid var(--border); box-shadow: var(--shadow-md);">
             <div style="margin-bottom: var(--space-4);">
-                <h1 class="text-display" style="font-size: 2.5rem; margin: 0; font-weight: 700; color: var(--text-primary);">${nivel.name}</h1>
+                <h1 class="text-display" style="font-size: 2.5rem; margin: 0; font-weight: 700; color: var(--text-primary);">${escapeHtml(nivel.name)}</h1>
                 <p style="font-size: 0.95rem; color: var(--text-secondary); margin: var(--space-1) 0 0 0;">
-                    Creado por <span class="text-accent" style="font-weight: 600;">${autoresTexto}</span> — Verificado por <span class="text-cyan" style="font-weight: 600;">${nivel.verifier}</span>
+                    Creado por <span class="text-accent" style="font-weight: 600;">${escapeHtml(autoresTexto)}</span> — Verificado por <span class="text-cyan" style="font-weight: 600;">${escapeHtml(nivel.verifier)}</span>
                 </p>
             </div>
 
@@ -1441,9 +1447,9 @@ function renderDetalleNivel(nivel, detailPanelId, recordUser = null) {
             `}
 
             <div class="level-meta-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6);">
-                <div style="background: var(--bg-base); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); text-align: center; cursor: pointer; transition: all var(--transition-fast);" onclick="copyToClipboard('${nivel.id}'); this.style.background='var(--bg-elevated)'; setTimeout(() => this.style.background='var(--bg-base)', 200);">
+                <div style="background: var(--bg-base); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); text-align: center; cursor: pointer; transition: all var(--transition-fast);" onclick="copyToClipboard('${String(nivel.id).replace(/\D/g, '')}'); this.style.background='var(--bg-elevated)'; setTimeout(() => this.style.background='var(--bg-base)', 200);">
                     <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">ID del Nivel</div>
-                    <div class="text-mono" style="font-size: 1.1rem; font-weight: bold; margin-top: 4px; color: var(--accent-light);">${nivel.id}</div>
+                    <div class="text-mono" style="font-size: 1.1rem; font-weight: bold; margin-top: 4px; color: var(--accent-light);">${escapeHtml(nivel.id)}</div>
                 </div>
                 <div style="background: var(--bg-base); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); text-align: center;">
                     <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Puntos de Lista</div>
@@ -1493,7 +1499,7 @@ function openPlayerModal(playerData, storageKey = 'leaderboardPlayers') {
                 <div class="text-mono ${medalClass}" style="font-size: 1.2rem; font-weight: 700; margin-bottom: var(--space-1);">
                     ${playerData.rank === 1 ? '🥇' : playerData.rank === 2 ? '🥈' : playerData.rank === 3 ? '🥉' : ''} #${playerData.rank}
                 </div>
-                <h2 class="text-display" style="font-size: 1.8rem; margin: 0; font-weight: 700; color: var(--text-primary);">${playerData.name}</h2>
+                <h2 class="text-display" style="font-size: 1.8rem; margin: 0; font-weight: 700; color: var(--text-primary);">${escapeHtml(playerData.name)}</h2>
             </div>
             <button onclick="closePlayerModal()" class="player-modal-close" style="background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-secondary); cursor: pointer; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); font-size: 1.2rem;">×</button>
         </div>
@@ -1513,14 +1519,14 @@ function openPlayerModal(playerData, storageKey = 'leaderboardPlayers') {
             </div>
             <div style="background: var(--bg-base); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); text-align: center;">
                 <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--space-2);">Hardest</div>
-                <div style="font-size: 0.9rem; color: var(--text-primary); font-weight: 600;">${playerData.hardest.name || '—'}</div>
+                <div style="font-size: 0.9rem; color: var(--text-primary); font-weight: 600;">${escapeHtml(playerData.hardest.name || '—')}</div>
                 <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">${playerData.hardest.name ? `(Top ${playerData.hardest.rank})` : ''}</div>
             </div>
         </div>
         
         <div style="margin-top:var(--space-4);">
             <button
-                onclick="showCompletedLevels('${playerData.name}', '${storageKey}')"
+                onclick="showCompletedLevels(${escapeHtml(JSON.stringify(playerData.name))}, '${storageKey}')"
                 style="
                     width:100%;
                     padding:12px;
@@ -1557,7 +1563,7 @@ function showCompletedLevels(playerName, storageKey = 'leaderboardPlayers') {
 
     let html = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-            <h2 style="margin:0;">Completados de ${player.name}</h2>
+            <h2 style="margin:0;">Completados de ${escapeHtml(player.name)}</h2>
 
             <button onclick="closePlayerModal()"
                 style="
@@ -1605,7 +1611,7 @@ function showCompletedLevels(playerName, storageKey = 'leaderboardPlayers') {
 
                             <div>
                                 <div style="font-weight:700;">
-                                    ${level.level}
+                                    ${escapeHtml(level.level)}
                                 </div>
 
                                 <div style="
@@ -1620,8 +1626,9 @@ function showCompletedLevels(playerName, storageKey = 'leaderboardPlayers') {
                                 level.video
                                 ? `
                                     <a
-                                        href="${level.video}"
+                                        href="${safeUrl(level.video)}"
                                         target="_blank"
+                                        rel="noopener noreferrer"
                                         style="
                                             color:var(--accent-light);
                                             text-decoration:none;
@@ -1822,7 +1829,7 @@ niveles.forEach(nivel => {
                 <td style="padding: var(--space-4); text-align: center; color: var(--text-secondary);">${player.listProgress}</td>
                 <td style="padding: var(--space-4); font-size: 0.9rem; color: var(--accent-light); font-style: italic;">
                     ${player.hardest.name
-                        ? `${player.hardest.name}
+                        ? `${escapeHtml(player.hardest.name)}
                     <span style="color: var(--text-muted); font-size: 0.8rem; font-family: var(--font-mono);">(Top ${player.hardest.rank})</span>`
                         : '—'}
                 </td>

@@ -51,15 +51,15 @@ function mostrarListaPosts() {
     let htmlContenido = '<div class="fdm-layout">';
 
     fdmPublicacionesGlobales.forEach(post => {
-        const bannerHTML = post.banner ? `<img src="${post.banner}" class="fdm-card__banner" style="width:100%; display:block;">` : '';
+        const bannerHTML = post.banner ? `<img src="${escapeHtml(post.banner)}" class="fdm-card__banner" style="width:100%; display:block;">` : '';
         
         htmlContenido += `
-            <article class="card fdm-card" onclick="mostrarDetallePost('${post.id}')" style="cursor:pointer;">
+            <article class="card fdm-card" onclick="mostrarDetallePost(${escapeHtml(JSON.stringify(post.id))})" style="cursor:pointer;">
                 ${bannerHTML}
                 <div class="fdm-card__content">
-                    <h2 class="fdm-card__title">${post.title}</h2>
-                    ${post.subtitle ? `<p class="fdm-card__subtitle">${post.subtitle}</p>` : ''}
-                    ${post.winner ? `<p class="fdm-card__winner">🏆 Ganador: <strong>${post.winner}</strong></p>` : ''}
+                    <h2 class="fdm-card__title">${escapeHtml(post.title)}</h2>
+                    ${post.subtitle ? `<p class="fdm-card__subtitle">${escapeHtml(post.subtitle)}</p>` : ''}
+                    ${post.winner ? `<p class="fdm-card__winner">🏆 Ganador: <strong>${escapeHtml(post.winner)}</strong></p>` : ''}
                 </div>
             </article>
         `;
@@ -78,7 +78,7 @@ function mostrarDetallePost(postId) {
 
     const bannerHTML = post.banner 
         ? `<div class="fdm-detail__banner-container">
-            <img src="${post.banner}" alt="${post.title}" class="fdm-detail__banner">
+            <img src="${escapeHtml(post.banner)}" alt="${escapeHtml(post.title)}" class="fdm-detail__banner">
            </div>` 
         : '';
 
@@ -88,7 +88,7 @@ function mostrarDetallePost(postId) {
             <div class="fdm-detail__top4-container">
                 <h3 class="fdm-detail__section-title">Top 4 de la Edición</h3>
                 <ol class="fdm-detail__top4-list">
-                    ${post.top4.map((jugador, i) => `<li><strong>#${i + 1}</strong> ${jugador}</li>`).join('')}
+                    ${post.top4.map((jugador, i) => `<li><strong>#${i + 1}</strong> ${escapeHtml(jugador)}</li>`).join('')}
                 </ol>
             </div>
         `;
@@ -96,7 +96,7 @@ function mostrarDetallePost(postId) {
         top4HTML = `
             <div class="fdm-detail__top4-container">
                 <h3 class="fdm-detail__section-title">Podio</h3>
-                <p>🏆 Ganador indiscutido: <strong>${post.winner}</strong></p>
+                <p>🏆 Ganador indiscutido: <strong>${escapeHtml(post.winner)}</strong></p>
             </div>
         `;
     }
@@ -105,7 +105,7 @@ function mostrarDetallePost(postId) {
         ? `<div class="fdm-detail__votes-container">
             <h3 class="fdm-detail__section-title">Resultado de Votaciones</h3>
             <ul class="fdm-detail__votes-list">
-                ${post.votes.map(v => `<li><span class="fdm-detail__voter">${v.voter}:</span> <span class="fdm-detail__score">${v.score} votos</span></li>`).join('')}
+                ${post.votes.map(v => `<li><span class="fdm-detail__voter">${escapeHtml(v.voter)}:</span> <span class="fdm-detail__score">${escapeHtml(v.score)} votos</span></li>`).join('')}
             </ul>
            </div>`
         : '';
@@ -119,7 +119,7 @@ function mostrarDetallePost(postId) {
                     <h3 class="fdm-detail__section-title">Video / Review</h3>
                     <div class="fdm-detail__iframe-wrapper">
                         <iframe 
-                            src="https://www.youtube.com/embed/${videoId}" 
+                            src="https://www.youtube.com/embed/${encodeURIComponent(videoId)}" 
                             title="YouTube video player" 
                             frameborder="0" 
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
@@ -139,8 +139,8 @@ function mostrarDetallePost(postId) {
                 ${bannerHTML}
 
                 <div class="fdm-detail__header">
-                    <h1 class="fdm-detail__title">${post.title}</h1>
-                    ${post.subtitle ? `<p class="fdm-detail__subtitle">${post.subtitle}</p>` : ''}
+                    <h1 class="fdm-detail__title">${escapeHtml(post.title)}</h1>
+                    ${post.subtitle ? `<p class="fdm-detail__subtitle">${escapeHtml(post.subtitle)}</p>` : ''}
                 </div>
 
                 <div class="fdm-detail__body">
@@ -148,8 +148,8 @@ function mostrarDetallePost(postId) {
 
                     <div class="fdm-detail__motivos-container">
                         <h3 class="fdm-detail__section-title">Motivos de Elección / Crónica</h3>
-                        <p class="fdm-detail__info-text">${post.info || ''}</p>
-                        ${post.subinfo ? `<p class="fdm-detail__subinfo-text">${post.subinfo}</p>` : ''}
+                        <p class="fdm-detail__info-text">${escapeHtml(post.info || '')}</p>
+                        ${post.subinfo ? `<p class="fdm-detail__subinfo-text">${escapeHtml(post.subinfo)}</p>` : ''}
                     </div>
                 </div>
 
