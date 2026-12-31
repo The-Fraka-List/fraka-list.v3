@@ -31,8 +31,8 @@
     "lista": "List",
     "user": "Zorra",
     "etiquetas": ["List-helper", "best-helper"],
-    "degradado": [""],
-    "opacidad": 0
+    "degradado": ["#ffffff", "#ff7200"],
+    "opacidad": 10
   },
   {
     "lista": "List",
