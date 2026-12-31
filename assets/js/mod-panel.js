@@ -2,6 +2,7 @@
 // Es solo una vista: cada acción la valida la Edge Function (rol Mod comprobado en vivo con Discord).
 import { h, fmtDate, fmtRemaining, errorText, openModal, ask, badge } from './fp-ui.js';
 import { recordSnippet, levelPath, openGeneratorFor, levelFileObject, copyText, statusBadge, listLabel } from './records.js';
+import { renderListOrder } from './list-order.js';
 
 const LIST_LABELS = { main: 'Lista', rising: 'Rising' };
 const ACTION_LABELS = {
@@ -47,7 +48,7 @@ function mount(root) {
     const auth = window.frakaAuth;
     const call = (action, body) => auth.callProfiles(action, body);
 
-    const tabs = { requests: 'Peticiones', records: 'Records', people: 'Personas', audit: 'Historial' };
+    const tabs = { requests: 'Peticiones', records: 'Records', people: 'Personas', audit: 'Historial', order: 'Orden de lista' };
     const nav = h('div', { class: 'fp-tabs', role: 'tablist' });
     const content = h('div', { class: 'fp-tabcontent' });
     root.replaceChildren(h('div', { class: 'fp-page' },
@@ -94,6 +95,7 @@ function mount(root) {
             if (current === 'requests') await renderRequests();
             else if (current === 'records') await renderRecords();
             else if (current === 'people') await renderPeople();
+            else if (current === 'order') await renderListOrder(content, () => current === 'order' && content.isConnected);
             else await renderAudit();
         } catch (e) {
             content.replaceChildren(h('div', { class: 'fp-error', text: errorText(e) }));
@@ -471,7 +473,7 @@ function mount(root) {
         let tries = 0;
         const wait = setInterval(() => {
             if (!content.isConnected || ++tries > 60) { clearInterval(wait); return; }
-            if (levelsLoaded()) { clearInterval(wait); if (current === 'requests' || current === 'records') load(); }
+            if (levelsLoaded()) { clearInterval(wait); if (current === 'requests' || current === 'records' || current === 'order') load(); }
         }, 500);
     }
 }
