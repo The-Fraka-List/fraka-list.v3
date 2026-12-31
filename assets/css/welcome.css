@@ -185,6 +185,25 @@
     flex-shrink: 0;
 }
 
+.welcome-person__avatar {
+    overflow: hidden;
+}
+
+.welcome-person__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--radius-full);
+}
+
+.welcome-section__desc {
+    margin: calc(var(--space-4) * -1) 0 var(--space-6);
+    font-size: var(--font-sm);
+    color: var(--text-secondary);
+    line-height: 1.6;
+    white-space: pre-line;
+}
+
 .welcome-person__role {
     font-family: var(--font-mono);
     font-size: var(--font-xs);
