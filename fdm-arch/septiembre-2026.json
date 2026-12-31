@@ -1,0 +1,29 @@
+[
+  {
+    "title": "Fraka del mes - SEPTIEMBRE 2026",
+    "subtitle": "La competencia por el mejor llegó a su fin.",
+    "winner": "Benja_Dark5692",
+    "banner": "assets/img/banners/benja.png",
+    "info": "La botacion fue MUY pareja, Benja ganó por solamente 3 puntos por encima de ares.",
+    "subinfo": "felicidades a Benja por lograr tal asaña! suerte en el siguiente mes, y a todos los que participaron, gracias por su apoyo.",
+    "votes": [
+      {
+        "voter": "Benja Dark",
+        "score": 16
+      },
+      {
+        "voter": "Ares",
+        "score": 3
+      },
+      {
+        "voter": "xReizer",
+        "score": 13
+      },
+      {
+        "voter": "NotSparture",
+        "score": 1
+      }
+    ],
+    "video": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+  }
+]
