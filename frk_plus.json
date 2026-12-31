@@ -4,28 +4,28 @@
     "user": "kepta_bb1",
     "etiquetas": ["Owner"],
     "degradado": ["#ffffff", "#00fff2"],
-    "opacidad": 7
+    "opacidad": 20
   },
   {
     "lista": "List",
     "user": "xReizer",
     "etiquetas": ["Owner"],
     "degradado": ["#ffffff", "#9c0b17"],
-    "opacidad": 7
+    "opacidad": 20
   },
   {
     "lista": "List",
     "user": "TheGlaiCat",
     "etiquetas": ["Owner", "Furrito castroso"],
     "degradado": ["#00ff3c", "#ffffff"],
-    "opacidad": 7
+    "opacidad": 20
   },
   {
     "lista": "List",
     "user": "S3b4s506_",
     "etiquetas": ["Owner", "perdió la cuenta"],
     "degradado": ["#04ff00", "#ffffff"],
-    "opacidad": 7
+    "opacidad": 20
   },
   {
     "lista": "List",
@@ -45,6 +45,13 @@
     "lista": "List",
     "user": "Hanky_rawr",
     "etiquetas": ["furro", "List-helper"],
+    "degradado": [""],
+    "opacidad": 0
+  },
+  {
+    "lista": "List",
+    "user": "Fiumba_47",
+    "etiquetas": ["List-helper"],
     "degradado": [""],
     "opacidad": 0
   }
