@@ -170,8 +170,8 @@
 }
 
 .welcome-person__avatar {
-    width: 48px;
-    height: 48px;
+    width: 60px;
+    height: 60px;
     border-radius: var(--radius-full);
     background: var(--bg-elevated);
     border: 2px solid var(--border-accent);
