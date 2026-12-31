@@ -26,12 +26,12 @@ Solamente se mete los RECORDS de las personas activas y que tengan el rol FRAKA 
     // ── Helpers ────────────────────────────────────────────────────────────
     helpers: [
         { nombre: 'hanky_rawr', url: null },
-        { nombre: 'fiumba', url: null },
-        { nombre: 'aku', url: null },
-        { nombre: 'bloxxy0497', url: null },
+        { nombre: 'Fiumba_47', url: null },
+        { nombre: 'Aku', url: null },
         { nombre: 'juniorlock123', url: null },
-        { nombre: 'ramxzs507', url: null },
-        { nombre: 'flippyxdxd', url: null },
+        { nombre: 'Toxic', url: null },
+        { nombre: 'flippy', url: null },
+        { nombre: 'bloxxy0497', url: null }
     ],
 
     // ── Listas de referencia ────────────────────────────────────────────────
