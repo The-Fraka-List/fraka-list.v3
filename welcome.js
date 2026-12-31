@@ -14,6 +14,16 @@ Solamente se mete los RECORDS de las personas activas y que tengan el rol FRAKA 
     // ── Texto del botón que lleva a la lista ────────────────────────────────
     botonLista: 'Ver la Lista',
 
+    // ── Descripciones bajo las etiquetas Owners y Helpers ──────────────────
+    // Dejá '' para no mostrar nada. Podés usar varias líneas.
+    descripcionOwners: `Los fundadores de la Fraka List.`,
+    descripcionHelpers: `Los que ayudan a revisar records y mantener la lista al día.`,
+
+    // ── Fotos de las tarjetas (automáticas) ────────────────────────────────
+    // Orden: foto → Discord (perfil vinculado) → assets/img/pfp/ → inicial.
+    // perfil: opcional, nombre con el que aparece en los records, si es distinto de 'nombre'.
+    // foto:   opcional, ruta o link para forzar una imagen.
+
     // ── Owners de la lista ─────────────────────────────────────────────────
     // url: opcional. Si está vacío o null, la tarjeta no es clickeable.
     owners: [
@@ -28,7 +38,7 @@ Solamente se mete los RECORDS de las personas activas y que tengan el rol FRAKA 
         { nombre: 'hanky_rawr', url: null },
         { nombre: 'Fiumba_47', url: null },
         { nombre: 'Aku', url: null },
-        { nombre: 'juniorlock123', url: null },
+        { nombre: 'juniorlock123', url: null, perfil: 'Juniorlock' },
         { nombre: 'Toxic', url: null },
         { nombre: 'flippy', url: null },
         { nombre: 'bloxxy0497', url: null }
@@ -74,11 +84,48 @@ Solamente se mete los RECORDS de las personas activas y que tengan el rol FRAKA 
 
         return `
             <${tag} ${href} class="welcome-person ${noLink}" aria-label="${persona.nombre}">
-                <div class="welcome-person__avatar">${inicial(persona.nombre)}</div>
+                <div class="welcome-person__avatar" data-perfil="${persona.perfil || persona.nombre}" data-foto="${persona.foto || ''}">${inicial(persona.nombre)}</div>
                 <span class="welcome-person__role">${rol}</span>
                 <span class="welcome-person__name">${persona.nombre}</span>
             </${tag}>
         `;
+    }
+
+    // Descripción bajo una etiqueta (vacía = no se muestra)
+    function descripcionHTML(texto) {
+        const limpio = (texto || '').trim();
+        return limpio ? `<p class="welcome-section__desc">${limpio}</p>` : '';
+    }
+
+    // Prueba las imágenes en orden y pone la primera que cargue.
+    // Si ninguna carga, queda la inicial.
+    function ponerFoto(avatar, candidatas) {
+        if (!candidatas.length) return;
+        const [src, ...resto] = candidatas;
+        const img = new Image();
+        img.className = 'welcome-person__img';
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        img.onload = () => avatar.replaceChildren(img);
+        img.onerror = () => ponerFoto(avatar, resto);
+        img.src = src;
+    }
+
+    async function cargarFotos() {
+        const perfiles = window.FrakaProfiles;
+        if (perfiles) await perfiles.ready;
+
+        document.querySelectorAll('#tab-welcome .welcome-person__avatar').forEach(avatar => {
+            const { perfil, foto } = avatar.dataset;
+            const id = perfiles ? perfiles.identify(perfil) : null;
+            // Perfil oculto (perdió el rol): no se usan sus fotos automáticas
+            if (id && id.hidden) return ponerFoto(avatar, foto ? [foto] : []);
+
+            const nombre = id ? id.name : perfil;
+            const locales = ['png', 'webp', 'gif', 'jpg', 'jpeg']
+                .map(ext => `assets/img/pfp/${encodeURIComponent(nombre)}.${ext}`);
+            ponerFoto(avatar, [foto, id && id.avatarUrl, ...locales].filter(Boolean));
+        });
     }
 
     // Genera una tarjeta de lista de referencia
@@ -147,6 +194,7 @@ Solamente se mete los RECORDS de las personas activas y que tengan el rol FRAKA 
                         <span class="welcome-section__label">Owners</span>
                         <div class="welcome-section__line"></div>
                     </div>
+                    ${descripcionHTML(WELCOME_CONFIG.descripcionOwners)}
                     <div class="welcome-people-grid">
                         ${ownersHTML}
                     </div>
@@ -156,6 +204,7 @@ Solamente se mete los RECORDS de las personas activas y que tengan el rol FRAKA 
                         <span class="welcome-section__label">Helpers</span>
                         <div class="welcome-section__line"></div>
                     </div>
+                    ${descripcionHTML(WELCOME_CONFIG.descripcionHelpers)}
                     <div class="welcome-people-grid">
                         ${helpersHTML}
                     </div>
@@ -175,4 +224,7 @@ Solamente se mete los RECORDS de las personas activas y que tengan el rol FRAKA 
         </div>
 
     `;
+
+    // profiles.js se carga después que este archivo: esperamos a que esté la página lista
+    document.addEventListener('DOMContentLoaded', cargarFotos);
 })();
