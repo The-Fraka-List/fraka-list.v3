@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurar backup · Fraka List</title>
+<style>
+    body { font-family: system-ui, sans-serif; background: #111; color: #eee; max-width: 760px; margin: 0 auto; padding: 24px 16px; line-height: 1.5; }
+    h1 { margin-top: 0; }
+    h1 span { color: #ff4444; }
+    .box { background: #1b1b1b; border: 1px solid #333; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .warn { border-color: #8b0000; }
+    textarea { width: 100%; height: 260px; box-sizing: border-box; background: #000; color: #ddd; border: 1px solid #333; border-radius: 6px; font-family: monospace; font-size: 12px; }
+    button { background: #8b0000; color: #fff; border: 0; border-radius: 6px; padding: 10px 16px; cursor: pointer; font-weight: 600; margin-right: 8px; }
+    button:disabled { opacity: .4; cursor: default; }
+    #error { color: #ff6b6b; }
+</style>
+</head>
+<body>
+<h1>Restaurar <span>backup</span></h1>
+<p>Esta página funciona en tu PC y no se conecta a nada. Convierte un backup en SQL para pegar en el <b>SQL Editor</b> de Supabase.</p>
+
+<div class="box warn">
+    <b>Antes de restaurar</b>
+    <ul>
+        <li>Sirve para el <b>mismo proyecto</b> de Supabase donde se hizo el backup.</li>
+        <li>Si el Panel de Mods todavía funciona, descargá un backup del estado actual.</li>
+        <li>Todo lo cargado después de la fecha del backup se pierde.</li>
+    </ul>
+</div>
+
+<div class="box">
+    <p><b>1.</b> Elegí el archivo <code>frk-backup-….json</code></p>
+    <input type="file" id="file" accept=".json,application/json">
+    <p id="error" role="alert"></p>
+    <div id="summary"></div>
+</div>
+
+<div class="box">
+    <p><b>2.</b> Modo</p>
+    <label><input type="checkbox" id="replace"> <b>Reemplazar</b> los datos actuales (borra las 7 tablas y carga el backup)</label>
+    <p>Sin marcar, el SQL solo funciona si las tablas están vacías.</p>
+    <button type="button" id="generate" disabled>Generar SQL</button>
+</div>
+
+<div class="box">
+    <p><b>3.</b> Copiá el SQL, pegalo en <b>SQL Editor → New query</b> y tocá <b>Run</b>. Supabase puede pedirte confirmar porque la consulta es destructiva.</p>
+    <textarea id="output" readonly></textarea>
+    <p><button type="button" id="copy" disabled>Copiar</button><span id="copied"></span></p>
+</div>
+
+<script>
+// Orden de carga: primero las tablas a las que otras apuntan.
+const TABLES = ['persons', 'profiles', 'aliases', 'claim_requests', 'record_submissions', 'audit_log', 'accounts'];
+
+function validate(backup) {
+    if (!backup || backup.version !== 1 || !backup.tables) throw new Error('No es un backup de la Fraka List (versión 1).');
+    for (const t of TABLES) {
+        if (!Array.isArray(backup.tables[t])) throw new Error('Al backup le falta la tabla ' + t + '.');
+    }
+}
+
+// Devuelve el texto JSON como literal SQL sin necesidad de escapar nada.
+function literal(rows) {
+    const json = JSON.stringify(rows);
+    let tag;
+    do { tag = '$frk_' + Math.random().toString(36).slice(2, 8) + '$'; } while (json.includes(tag));
+    return tag + json + tag + '::jsonb';
+}
+
+function buildSql(backup, replace) {
+    validate(backup);
+    const all = TABLES.map((t) => 'public.' + t).join(', ');
+    const out = [
+        '-- Restauración del backup del ' + String(backup.exported_at).replace(/[^0-9TZ:.+-]/g, ''),
+        '-- Modo: ' + (replace ? 'REEMPLAZAR (borra los datos actuales)' : 'solo tablas vacías'),
+        'begin;',
+        'lock table ' + all + ' in access exclusive mode;',
+    ];
+    // Los triggers se apagan para copiar las filas tal cual y para poder vaciar el historial.
+    for (const t of ['persons', 'aliases', 'audit_log']) out.push('alter table public.' + t + ' disable trigger user;');
+    if (replace) {
+        out.push('truncate ' + all + ';');
+    } else {
+        const count = TABLES.map((t) => '(select count(*) from public.' + t + ')').join(' + ');
+        out.push('do $$ begin if ' + count + " > 0 then raise exception 'Las tablas no están vacías: no se cambió nada.'; end if; end $$;");
+    }
+    for (const t of TABLES) {
+        const rows = backup.tables[t];
+        if (!rows.length) continue;
+        let sql = 'insert into public.' + t + (t === 'audit_log' ? ' overriding system value' : '') +
+            '\nselect * from jsonb_populate_recordset(null::public.' + t + ', ' + literal(rows) + ') r';
+        // Una cuenta solo puede existir si su usuario sigue en Supabase Auth.
+        if (t === 'accounts') sql += '\nwhere exists (select 1 from auth.users u where u.id = r.user_id)';
+        out.push(sql + ';');
+    }
+    out.push("select setval(pg_get_serial_sequence('public.audit_log', 'id'), coalesce(max(id), 1), max(id) is not null) from public.audit_log;");
+    for (const t of ['persons', 'aliases', 'audit_log']) out.push('alter table public.' + t + ' enable trigger user;');
+    out.push('commit;');
+
+    // Resultado visible en el SQL Editor: filas por tabla y cuentas que no se pudieron recuperar.
+    let report = TABLES.map((t) => "select '" + t + "' as dato, count(*)::text as resultado from public." + t).join('\nunion all ');
+    if (backup.tables.accounts.length) {
+        report += "\nunion all select 'CUENTA NO RECUPERADA', r.username || ' (estado: ' || r.status || ', discord ' || r.discord_id || ')'" +
+            '\nfrom jsonb_populate_recordset(null::public.accounts, ' + literal(backup.tables.accounts) + ') r' +
+            '\nwhere not exists (select 1 from public.accounts a where a.user_id = r.user_id)';
+    }
+    out.push(report + ';');
+    return out.join('\n\n') + '\n';
+}
+
+const $ = (id) => document.getElementById(id);
+let backup = null;
+
+function reset() {
+    $('output').value = '';
+    $('copy').disabled = true;
+    $('copied').textContent = '';
+}
+
+$('file').addEventListener('change', async () => {
+    backup = null;
+    reset();
+    $('generate').disabled = true;
+    $('error').textContent = '';
+    $('summary').replaceChildren();
+    const file = $('file').files[0];
+    if (!file) return;
+    try {
+        const data = JSON.parse(await file.text());
+        validate(data);
+        backup = data;
+        const lines = ['Fecha del backup: ' + new Date(data.exported_at).toLocaleString('es-AR')]
+            .concat(TABLES.map((t) => t + ': ' + data.tables[t].length + ' filas'));
+        $('summary').replaceChildren(...lines.map((text) => Object.assign(document.createElement('div'), { textContent: text })));
+        $('generate').disabled = false;
+    } catch (e) {
+        $('error').textContent = e instanceof SyntaxError ? 'El archivo no es un JSON válido.' : e.message;
+    }
+});
+
+$('replace').addEventListener('change', reset);
+$('generate').addEventListener('click', () => {
+    reset();
+    $('output').value = buildSql(backup, $('replace').checked);
+    $('copy').disabled = false;
+});
+$('copy').addEventListener('click', async () => {
+    try {
+        await navigator.clipboard.writeText($('output').value);
+        $('copied').textContent = 'Copiado.';
+    } catch (_) {
+        $('output').select();
+        $('copied').textContent = 'No se pudo copiar solo: usá Ctrl+C.';
+    }
+});
+</script>
+</body>
+</html>
