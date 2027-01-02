@@ -1,116 +1,221 @@
 # FRAKA LIST
 
-Una página web con una lista de niveles estilo "demon list" con soporte para ver detalles de cada nivel, un ranking de jugadores y un minijuego de ruleta.
+Lista de niveles estilo "demon list" de la comunidad **Fraka Clan**, con perfiles ligados a Discord, envío de records, ranking de jugadores, ruleta, eventos y panel de moderación.
 
 ## ¿Qué es?
 
-`FRAKA LIST` es una interfaz web estática pensada para explorar y consultar una lista de niveles de dificultad, ver información detallada del nivel, revisar puntuaciones globales y jugar una ruleta que propone niveles aleatorios para completar. Todo esto recopilado por records de la comunidad **Fraka clan**
+`FRAKA LIST` reúne los niveles completados por la comunidad, ordenados por dificultad. Cada persona puede consultar los niveles, ver su puesto en el ranking y, si tiene el rol necesario en el servidor de Discord, iniciar sesión, vincular su perfil y enviar sus records.
 
 ## Cómo funciona
 
-La página está construida con HTML, CSS y JavaScript puro. Los datos principales provienen de archivos JSON ubicados en `data-lvl/`, donde cada nivel tiene su propia definición.
+La web está hecha con HTML, CSS y JavaScript puro, sin paso de compilación, y se publica en GitHub Pages. Combina dos fuentes de datos:
 
-Los archivos principales son:
+| Qué | Dónde vive |
+|---|---|
+| Niveles, records publicados, eventos y personalización | Archivos JSON de este repositorio |
+| Cuentas, perfiles, vínculos, envíos pendientes e historial | Supabase (base de datos y Edge Functions) |
 
-- `index.html`: Estructura HTML, tres secciones principales (List, Leaderboard, Roulette) y contenedores para inyección dinámica.
-- `main.js`: Inicialización del sitio, carga de datos JSON, renderizado de listas y gestión de la navegación entre pestañas.
-- `assets/css/`: Sistema modular de estilos con variables CSS globales, componentes reutilizables y estilos específicos por sección.
-- `assets/js/`: Scripts adicionales para leaderboard dinámico, interfaz móvil y ajustes de UX.
+El rol de cada usuario se comprueba en Discord con un bot, desde el servidor. Las acciones importantes vuelven a comprobarlo en el momento.
 
 ## Página web
 
-[Pagina principal de la lista](https://the-fraka-list.github.io/Fraka-List.v2/)
+[Fraka List](https://the-fraka-list.github.io/fraka-list.v3/)
 
 ## Preview
 
 ![preview](assets/img/preview.png)
 
+## Secciones
 
-## Pestañas principales
-
-La interfaz tiene tres pestañas en la barra de navegación:
+0. **Inicio**
+   - Presentación de la lista, accesos rápidos y tarjetas de Owners y Helpers.
 
 1. **List**
-   - Muestra un listado de niveles disponibles los cuales son los records de la comunidad.
-   - Permite seleccionar un nivel para ver su detalle, con información como creador, verificador, ID del nivel, puntos de lista, requisito mínimo y contraseña.
-   - Inserta un video de verificación si la información del nivel incluye una URL de YouTube. Si no está disponible o no permite reproducción incrustada, prueba en orden los videos de `records`, sin repetir enlaces.
+   - Niveles ordenados por puesto, con detalle a un lado: autor, creadores, verificador, ID, puntos, requisito mínimo, contraseña, video y records.
+   - Top 1 a 150 en la vista principal; del 151 en adelante, en la vista **Legacy**.
 
-2. **Leaderboard**
-   - Calcula un ranking global de jugadores basado en los datos disponibles en los niveles.
-   - Muestra puntos totales, cantidad de niveles completados, progresos y el récord más difícil registrado por cada jugador.
+2. **Rising**
+   - Lista y ranking propios, independientes de la principal.
 
-3. **Roulette**
-   - Minijuego que genera una lista aleatoria de niveles para completar.
-   - Permite registrar el porcentaje completado de cada nivel y avanzar en la ruleta.
-   - Guarda el progreso en `localStorage` para mantener la sesión.
-   - Incluye opciones para importar/ exportar el progreso en formato JSON.
+3. **Leaderboard**
+   - Ranking de jugadores según sus puntos, con foto de perfil y etiquetas.
+   - Cada jugador tiene su propia pantalla de perfil.
+
+4. **Roulette**
+   - Reto con niveles al azar sobre una rueda: hay que superar un porcentaje cada vez mayor.
+   - Ajustes de rango (Top 1-150 y 151 en adelante), orden aleatorio o alfabético, duración del giro y sonido.
+   - El progreso se guarda en el navegador.
+
+5. **FRK-DM**
+   - "Fraka del mes": ganadores, nominados y votos de cada mes.
+
+6. **FRK-EVENTS**
+   - Eventos de la comunidad, cada uno con su pantalla, videos e imágenes.
+
+## Puntuación
+
+- El Top 1 vale **500** puntos y el Top 150 vale **14,5**, con una curva exponencial entre ambos.
+- Del puesto 151 en adelante, cada nivel vale **1** punto.
+- Los progresos de **50 % a 99 %** otorgan el **30 %** de los puntos del nivel.
+
+## Cuentas y roles
+
+El inicio de sesión es con Discord. Hay que estar en el servidor y tener uno de estos roles:
+
+| Rol | Puede |
+|---|---|
+| Rising | Un perfil en la lista Rising: vincularlo y enviar records a Rising |
+| VIP | Perfil en List y Rising, y enviar records a ambas |
+| Mod | Lo de VIP y además usar el Panel de Mods |
+| Admin (además de Mod) | Descargar y restaurar backups |
+
+- Si alguien pierde su rol, el perfil se oculta y vuelve al recuperarlo.
+- **Vincular perfil:** se envía una petición y, al aprobarla un Mod, queda vinculado. Ningún Mod puede aprobar la suya. Sin revisar, caduca en 24 horas.
+- **Nombres:** cada persona tiene un nombre de records único, con alias opcionales.
+
+## Envío de records
+
+- Se puede enviar un record de un nivel existente o proponer un nivel nuevo.
+- Hasta **15 envíos activos** por persona, con valores de **15 a 4000 Hz**.
+- Un envío pendiente caduca a los **30 días**.
+- Mientras un Mod lo revisa, queda bloqueado 15 minutos para los demás.
+- Aprobar **no publica solo**: el Mod copia los datos al JSON correspondiente y sube el cambio al repositorio.
+
+## Panel de Mods
+
+| Pestaña | Para qué sirve |
+|---|---|
+| Peticiones | Aprobar o rechazar vínculos de perfil |
+| Records | Revisar envíos |
+| Personas | Desvincular, renombrar y agregar alias |
+| Historial | Registro de acciones |
+| Orden de lista | Comparar los puestos con los de la AREDL |
+| Database backup | Descargar una copia de la base (solo Admin) |
+| Restaurar backup | Reemplazar la base con una copia (solo Admin) |
 
 ## Estructura del proyecto
 
 ```
-index.html          # Página principal
-main.js             # Lógica core: carga de datos, navegación y renderizado
+index.html                # Página principal
+main.js                   # Carga de datos, navegación, listas, perfiles y ranking
+welcome.js                # Pantalla de inicio
 assets/
   css/
-    variables.css   # Variables globales (colores, espacios, tipografía)
-    nav.css         # Estilos de la barra de navegación
-    components.css  # Componentes reutilizables (cards, botones, etc)
-    roulette.css    # Estilos específicos de la ruleta
-    mobile.css      # Estilos responsivos y adaptaciones móvil
-  img/              # Imágenes y assets visuales
+    variables.css         # Colores, espacios y tipografía
+    nav.css               # Barra de navegación
+    components.css        # Componentes reutilizables
+    mobile.css            # Adaptación a pantallas chicas
+    welcome.css           # Inicio
+    auth.css              # Login y menú de usuario
+    profiles.css          # Vinculación, envíos y Panel de Mods
+    roulette.css          # Ruleta
+    events.css            # Eventos
+    mod-list.css          # Generador de JSON
   js/
-    leaderboard.js  # Cálculo dinámico del ranking y puntos de jugadores
-    mobile-hamburger.js # Menú hamburguesa para dispositivos móviles
-    mobile-patch.js # Ajustes y parches para mejorar UX en móvil
-data-lvl/           # Niveles individuales en formato JSON
+    auth.js               # Login con Discord y verificación de rol
+    profiles.js           # Perfiles vinculados (nombres, fotos, alias)
+    claim.js              # Vincular perfil
+    records.js            # Enviar records y ver mis envíos
+    mod-panel.js          # Panel de Mods
+    list-order.js         # Pestaña "Orden de lista"
+    backup.js             # Pestañas de backup y restauración
+    fp-ui.js              # Ventanas y componentes compartidos
+    roulette.js           # Ruleta
+    roulette-audio.js     # Sonidos de la ruleta
+    events.js             # FRK-EVENTS
+    frk-dm.js             # Fraka del mes
+    frk-plus.js           # Etiquetas y degradados de jugadores
+    mod-list.js           # Generador interno de JSON
+    mobile-hamburger.js   # Menú para celulares
+    supabase-config.js    # URL y clave publicable de Supabase
+  img/                    # Imágenes
+data-lvl/                 # Niveles de la lista principal
+data-rising/              # Niveles de Rising
+data-events/              # Eventos
+fdm-arch/                 # Archivo de "Fraka del mes"
+frk_plus.json             # Etiquetas y degradado por jugador
+frk_plus_etiquetas.json   # Color de cada etiqueta
+_baneos.json              # Jugadores ocultos
+_lvl_baneos.json          # Niveles ocultos
+supabase/
+  sql/                    # Esquema de la base de datos
+  functions/              # Edge Functions
+tools/                    # Utilidades (anuncios, nombres, restauración)
+.github/workflows/        # Tareas automáticas
 ```
 
 ## Datos de niveles
 
-Cada nivel se describe en un archivo JSON dentro de `data-lvl/`. El sistema funciona con un índice maestro (`_list.json`) que contiene la lista de archivos a cargar, permitiendo un control más flexible sobre el orden y qué niveles incluir.
+Cada nivel es un archivo JSON dentro de `data-lvl/` o `data-rising/`. En cada carpeta, `_list.json` define **qué niveles se cargan y en qué orden**; el puesto sale de esa posición.
 
-Cuando la página carga, `main.js` realiza lo siguiente:
-1. Fetch del archivo `_list.json` para obtener la lista de niveles
-2. Carga asincrónica de todos los archivos JSON de niveles
-3. Asignación automática de rank según el orden en la lista
-4. Renderizado del sidebar y cálculo del leaderboard
+- `id`: ID del nivel
+- `name`: nombre
+- `author`: quien lo publicó
+- `creators`: lista de creadores
+- `verifier`: quien lo verificó
+- `verification`: video de verificación
+- `percentToQualify`: porcentaje mínimo para clasificar
+- `password`: contraseña del nivel
+- `records`: lista de records, cada uno con `user`, `link`, `percent` y `hz`
 
-Ejemplos de campos que puede incluir un nivel:
+Para agregar un nivel: crear su archivo y sumar el nombre (sin `.json`) a `_list.json` en el puesto que corresponda.
 
-- `id` - Identificador único del nivel
-- `name` - Nombre del nivel
-- `rank` - Posición en la lista (asignada automáticamente)
-- `percentToQualify` - Porcentaje mínimo para clasificar
-- `verification` - URL de video de verificación (YouTube)
-- `creators` - Lista de creadores del nivel
-- `verifier` - Jugador que verificó el nivel
-- `password` - Contraseña para ingresar al nivel
-- `records` - Array de jugadores que han completado el nivel con datos de progreso
+## Personalización
+
+- **Eventos:** un archivo en `data-events/` (título, fecha, organizadores, descripción, portada y `media`) y su nombre en `data-events/_list.json`. Con `oculto` se puede esconder.
+- **Fraka del mes:** un archivo en `fdm-arch/` y su nombre en `fdm-arch/_list.json`.
+- **Etiquetas:** en `frk_plus.json` van `lista`, `user`, `etiquetas`, `degradado` (dos colores) y `opacidad` (0 a 35).
+- **Baneos:** nombres en `_baneos.json` y `_lvl_baneos.json`.
+
+## Instalación del backend
+
+Solo hace falta para montar el proyecto desde cero.
+
+1. Crear un proyecto en Supabase y activar el inicio de sesión con Discord.
+2. Ejecutar en el SQL Editor, en orden: `01_schema.sql`, `02_seed_names.sql` (nombres iniciales, opcional), `03_records_queue.sql` y `04_restore.sql`.
+3. Desplegar las Edge Functions. Los nombres publicados tienen que coincidir con los de `assets/js/auth.js`:
+
+   | Código | Nombre en Supabase |
+   |---|---|
+   | `supabase/functions/clever-endpoint` | `clever-endpoint` |
+   | `supabase/functions/profiles` | `rapid-service` |
+
+4. Cargar los secretos:
+
+   | Secreto | Uso |
+   |---|---|
+   | `DISCORD_BOT_TOKEN` | Bot que consulta los roles |
+   | `DISCORD_GUILD_ID` | Servidor de Discord |
+   | `ROLE_ID_MOD`, `ROLE_ID_VIP`, `ROLE_ID_RISING` | Roles de acceso |
+   | `ROLE_ID_ADMIN` | Rol para backups |
+   | `ALLOWED_ORIGINS` | Direcciones que pueden llamar a las funciones |
+   | `MOD_WEBHOOK_URL`, `ROLE_ID_HELPER` | Avisos a List Helpers (opcional) |
+
+5. Poner la URL y la clave publicable en `assets/js/supabase-config.js`.
+
+> Nunca subir al repositorio el token del bot, la clave secreta de Supabase, las URL de webhooks ni archivos de backup.
+
+## Automatizaciones
+
+- **Avisos en Discord** (`anuncios.yml`): al subir cambios en `data-lvl/` o `data-rising/`, anuncia niveles y records nuevos. Necesita el secreto `DISCORD_WEBHOOK_URL` en GitHub.
+- **Keepalive** (`keepalive.yml`): una consulta diaria para que Supabase no pause el proyecto. GitHub desactiva esta tarea si el repositorio pasa 60 días sin actividad.
+
+## Backups y restauración
+
+- Desde el Panel de Mods, un Admin descarga la copia o la restaura.
+- Si la web no funciona, `tools/restaurar.html` genera el SQL para pegar en Supabase.
+- El backup no incluye los niveles ni los records publicados: esos están en el historial de Git.
 
 ## Soporte responsivo
 
-La aplicación está diseñada para funcionar en dispositivos móviles y de escritorio. El sistema responsivo incluye:
-
-- **Menú hamburguesa** - En dispositivos móviles, la navegación se convierte en un menú desplegable
-- **Layouts adaptables** - La interfaz se reorganiza automáticamente según el tamaño de pantalla
-- **Sistema de variables CSS** - `variables.css` define espacios, colores y tipografía escalables
-- **Componentes optimizados** - Tarjetas, botones y elementos se redimensionan para pantallas pequeñas
-
-Los scripts `mobile-hamburger.js` y `mobile-patch.js` se encargan de inyectar la interfaz móvil y manejar ajustes específicos para una mejor experiencia en teléfonos y tablets.
+Funciona en computadora y celular: en pantallas chicas la navegación pasa a un menú desplegable y los diseños se reorganizan.
 
 ## Uso local
 
-1. Abre `index.html` en un navegador moderno.
-2. Navega entre las pestañas `List`, `Leaderboard` y `Roulette`.
-3. En la pestaña `List`, haz clic en un nivel para ver sus detalles.
-4. En `Roulette`, inicia la ruleta y registra tu progreso en cada nivel.
+1. Abrir la carpeta con un servidor local (por ejemplo, **Live Server** de VS Code). Abrir `index.html` con doble clic no carga los datos.
+2. Para probar el inicio de sesión en local, agregar esa dirección a `ALLOWED_ORIGINS` y a las URL de redirección de Supabase.
 
 ## Notas
 
-- La navegación entre pestañas se realiza con botones que activan/desactivan secciones mediante JavaScript.
-- El **leaderboard** calcula dinámicamente los puntos de cada jugador basándose en la dificultad del nivel y la posición en el ranking.
-- El minijuego de **ruleta** usa `localStorage` para mantener el estado entre recargas, permitiendo al usuario retomar su progreso.
-- El sistema utiliza **variables CSS** (`variables.css`) para mantener consistencia visual y permitir cambios globales de tema sin modificar múltiples archivos.
-- Los datos se cargan de forma **asincrónica** usando `fetch()` para evitar bloqueos en la interfaz durante la carga de múltiples archivos JSON.
-- El sitio es **completamente estático** - no requiere backend, ideal para hospedaje en GitHub Pages u otros servicios de hosting estático.
-
+- La navegación usa el `#` de la dirección, así que cada sección se puede enlazar.
+- La clave que figura en `supabase-config.js` es la publicable: está pensada para estar a la vista. La protección está en los permisos de la base y en las Edge Functions.
