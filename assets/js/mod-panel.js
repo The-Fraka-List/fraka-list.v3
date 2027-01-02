@@ -11,6 +11,7 @@ const ACTION_LABELS = {
     unlink: 'Desvinculado', renamed: 'Renombrado', alias_added: 'Alias añadido',
     record_submitted: 'Record enviado', record_cancelled: 'Envío cancelado',
     record_approved: 'Record aprobado', record_rejected: 'Record rechazado',
+    backup_exported: 'Backup exportado',
 };
 
 function who(a) {
@@ -54,8 +55,29 @@ function mount(root) {
     root.replaceChildren(h('div', { class: 'fp-page' },
         // Mismo título que FRK-EVENTS (clases de events.css): "FRK-" en blanco y "MODS" en rojo.
         h('div', { class: 'ev-hero' }, h('h1', { class: 'ev-hero__title', text: 'FRK-' }, h('span', { class: 'text-accent', text: 'MODS' }))),
-        nav, content));
+        nav, content,
+        h('div', { class: 'fp-actions' },
+            h('button', { type: 'button', class: 'btn btn--secondary', text: 'Exportar backup', onclick: (e) => exportBackup(e.currentTarget) }))));
     let current = 'requests';
+
+    // Descarga todas las tablas en un .json. Contiene datos privados: no subirlo al repo.
+    async function exportBackup(button) {
+        button.disabled = true;
+        button.textContent = 'Exportando…';
+        await guarded(async () => {
+            const backup = await call('export');
+            const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+            const d = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const name = 'frk-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+            h('a', { href: url, download: name }).click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            const total = Object.values(backup.tables).reduce((n, t) => n + t.length, 0);
+            auth.showMessage('Backup descargado (' + total + ' filas). No lo subas a GitHub.');
+        });
+        button.disabled = false;
+        button.textContent = 'Exportar backup';
+    }
 
     function setTab(name) {
         current = name;
