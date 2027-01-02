@@ -14,13 +14,33 @@
 -- ninguna tabla. Todo cambio pasa por las funciones de abajo, que solo puede
 -- ejecutar service_role (la Edge Function, tras validar el JWT).
 --
--- Requiere que public.accounts tenga: user_id, discord_id, role, status,
--- username, global_name, nick, avatar_hash.
+-- Crea también public.accounts (la llena la función clever-endpoint).
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
 -- 0) Comprobación previa
 -- ---------------------------------------------------------------------
+-- Cuentas: las crea la Edge Function de registro (clever-endpoint) al iniciar sesión.
+create table if not exists public.accounts (
+  user_id     uuid primary key references auth.users (id) on delete cascade,
+  discord_id  text not null unique check (discord_id ~ '^[0-9]{15,25}$'),
+  role        text not null check (role in ('rising', 'vip', 'mod')),
+  status      text not null default 'active' check (status in ('active', 'hidden', 'banned')),
+  username    text not null,
+  global_name text,
+  nick        text,
+  avatar_hash text,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+alter table public.accounts enable row level security;
+revoke all on public.accounts from anon, authenticated;
+grant select on public.accounts to authenticated;
+grant all on public.accounts to service_role;
+drop policy if exists accounts_select_own on public.accounts;
+create policy accounts_select_own on public.accounts
+  for select to authenticated using ((select auth.uid()) = user_id);
+
 do $$
 declare faltan text;
 begin
@@ -345,17 +365,24 @@ begin
     if not found or t.discord_id is not null then
       raise exception 'target_unavailable: el perfil ya no está disponible';
     end if;
+    -- El rol pudo cambiar desde que se envió la petición
+    if exists (select 1 from public.profiles p
+               where p.person_id = t.id and not (p.list = any (public._lists_for_role(ra.role)))) then
+      raise exception 'requester_inactive: El rol actual del solicitante no permite ese perfil.';
+    end if;
     begin
       update public.claim_requests
          set status = 'approved', reviewed_by_user_id = p_actor, reviewed_by_discord_id = m.discord_id,
              reviewed_at = now(), review_note = left(nullif(btrim(coalesce(p_note, '')), ''), 300),
-             approval_expires_at = now() + interval '30 minutes'
+             approval_expires_at = now() + interval '30 minutes'   -- solo dura esta transacción
        where id = r.id;
     exception when unique_violation then
       raise exception 'target_already_approved: ese perfil ya tiene una aprobación en curso';
     end;
     perform public._audit(m.discord_id, 'claim_approved', r.target_person_id, r.id,
       jsonb_build_object('requester', r.requester_discord_id, 'target', r.target_record_name));
+    -- Vincula en el mismo paso. Si falla, se deshace también la aprobación.
+    perform public.confirm_claim(r.requester_user_id, r.id);
     return 'approved';
   else
     update public.claim_requests
