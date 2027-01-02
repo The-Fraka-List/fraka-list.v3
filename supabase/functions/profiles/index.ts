@@ -16,6 +16,7 @@
 //    rename          { person_id, new_name } el nombre viejo pasa a alias
 //    add_alias       { person_id, alias }
 //    mod_audit       { limit? }              últimas filas del historial
+//    export                                  copia completa de las tablas (backup)
 //
 //  Records (fase 3):
 //    submit_record   { list, kind, level_file, link, percent, hz, note?, level_data? }
@@ -306,6 +307,27 @@ function avatarUrl(discordId: string | null, hash: string | null, size = 64): st
 }
 
 // ---------------------------------------------------------------------------
+// Backup: lee una tabla ENTERA por tandas (PostgREST limita las filas por consulta).
+// Avanza según lo que llega de verdad y para en la primera tanda vacía.
+// ---------------------------------------------------------------------------
+// Orden: primero las tablas que apuntan a otras, al final las apuntadas. Así, si alguien
+// escribe mientras se exporta, no queda una fila que apunte a una persona que falta.
+const BACKUP_TABLES: [string, string][] = [
+  ['audit_log', 'id'], ['record_submissions', 'id'], ['claim_requests', 'id'],
+  ['aliases', 'id'], ['profiles', 'id'], ['persons', 'id'], ['accounts', 'user_id'],
+]
+
+async function allRows(admin: Any, table: string, key: string): Promise<Any[]> {
+  const out: Any[] = []
+  while (true) {
+    const page = await rows(
+      admin.from(table).select('*').order(key).range(out.length, out.length + ROWS - 1), table)
+    if (!page.length) return out
+    out.push(...page)
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Acciones
 // ---------------------------------------------------------------------------
 interface Ctx { admin: Any; user: Any; account: Any; body: Any }
@@ -526,6 +548,18 @@ const ACTIONS: Record<string, Action> = {
       const n = Number.isInteger(body?.limit) ? Math.min(Math.max(body.limit, 1), 200) : 100
       const log = await rows(admin.from('audit_log').select('*').order('id', { ascending: false }).limit(n), 'audit_log')
       return { log }
+    },
+  },
+
+  export: {
+    live: true, mod: true,
+    run: async ({ admin, account }) => {
+      const tables: Record<string, Any[]> = {}
+      for (const [table, key] of BACKUP_TABLES) tables[table] = await allRows(admin, table, key)
+      const { error } = await admin.from('audit_log')
+        .insert({ actor_discord_id: account.discord_id, action: 'backup_exported' })
+      if (error) console.error('No se pudo registrar el backup:', error.message)
+      return { version: 1, exported_at: new Date().toISOString(), tables }
     },
   },
 
