@@ -16,7 +16,11 @@
 //    rename          { person_id, new_name } el nombre viejo pasa a alias
 //    add_alias       { person_id, alias }
 //    mod_audit       { limit? }              últimas filas del historial
+//  Admin (además de Mod; rol ADMIN comprobado en Discord, secreto ROLE_ID_ADMIN):
+//    admin_check                             ¿puedo ver las pestañas de backup?
 //    export                                  copia completa de las tablas (backup)
+//    backup_counts                           filas actuales por tabla
+//    restore         { backup, confirm }     REEMPLAZA las tablas con un backup
 //
 //  Records (fase 3):
 //    submit_record   { list, kind, level_file, link, percent, hz, note?, level_data? }
@@ -43,6 +47,7 @@ const USER_AGENT = 'DiscordBot (https://the-fraka-list.github.io/fraka-list.v3/,
 const ROLE_PRIORITY = ['mod', 'vip', 'rising'] as const
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MAX_BODY_BYTES = 10_000
+const MAX_RESTORE_BYTES = 6_000_000 // solo para "restore", que manda el backup entero
 const ROWS = 1000 // PostgREST corta en 1000 filas por defecto: lo pedimos explícito
 
 // deno-lint-ignore no-explicit-any
@@ -72,6 +77,7 @@ function config() {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
+    adminRoleId: Deno.env.get('ROLE_ID_ADMIN') ?? '', // sin este secreto, nadie es admin
     supabaseUrl: Deno.env.get('SUPABASE_URL') ?? '',
     modWebhookUrl: Deno.env.get('MOD_WEBHOOK_URL') ?? '',
     helperRoleId: Deno.env.get('ROLE_ID_HELPER') ?? '',
@@ -292,7 +298,8 @@ async function syncLive(admin: Any, cfg: Cfg, user: Any): Promise<Any> {
     const { error: ensureErr } = await admin.rpc('ensure_account_person', { p_actor: user.id })
     if (ensureErr) console.error('ensure_account_person falló:', ensureErr.message)
   }
-  return saved
+  // is_admin no se guarda en la base: sale de Discord en cada llamada.
+  return { ...saved, is_admin: !!cfg.adminRoleId && member.roles.includes(cfg.adminRoleId) }
 }
 
 function publicAccount(a: Any) {
@@ -331,7 +338,7 @@ async function allRows(admin: Any, table: string, key: string): Promise<Any[]> {
 // Acciones
 // ---------------------------------------------------------------------------
 interface Ctx { admin: Any; user: Any; account: Any; body: Any }
-interface Action { live: boolean; mod: boolean; run: (c: Ctx) => Promise<unknown> }
+interface Action { live: boolean; mod: boolean; admin?: boolean; run: (c: Ctx) => Promise<unknown> }
 
 const REQUEST_COLUMNS =
   'id, target_record_name, message, status, created_at, expires_at, review_note, approval_expires_at, confirmed_at'
@@ -551,8 +558,13 @@ const ACTIONS: Record<string, Action> = {
     },
   },
 
-  export: {
+  admin_check: {
     live: true, mod: true,
+    run: async ({ account }) => ({ admin: account.is_admin === true }),
+  },
+
+  export: {
+    live: true, mod: true, admin: true,
     run: async ({ admin, account }) => {
       const tables: Record<string, Any[]> = {}
       for (const [table, key] of BACKUP_TABLES) tables[table] = await allRows(admin, table, key)
@@ -560,6 +572,34 @@ const ACTIONS: Record<string, Action> = {
         .insert({ actor_discord_id: account.discord_id, action: 'backup_exported' })
       if (error) console.error('No se pudo registrar el backup:', error.message)
       return { version: 1, exported_at: new Date().toISOString(), tables }
+    },
+  },
+
+  backup_counts: {
+    live: true, mod: true, admin: true,
+    run: async ({ admin }) => {
+      const counts: Record<string, number> = {}
+      for (const [table] of BACKUP_TABLES) {
+        const { count, error } = await admin.from(table).select('*', { count: 'exact', head: true })
+        if (error) throw new HttpError(500, 'database_error', 'Error de base de datos')
+        counts[table] = count ?? 0
+      }
+      return { counts }
+    },
+  },
+
+  restore: {
+    live: true, mod: true, admin: true,
+    run: async ({ admin, account, body }) => {
+      if (body?.confirm !== 'RESTAURAR') throw new HttpError(400, 'bad_request', 'Falta la confirmación')
+      if (!body.backup || typeof body.backup !== 'object') throw new HttpError(400, 'bad_request', 'Falta el backup')
+      const { data, error } = await admin.rpc('restore_backup',
+        { p_backup: body.backup, p_actor_discord_id: account.discord_id })
+      if (error) {
+        console.error('Restauración fallida:', error.code, error.message)
+        throw new HttpError(400, 'restore_failed', 'No se cambió nada. ' + error.message)
+      }
+      return data
     },
   },
 
@@ -759,13 +799,14 @@ Deno.serve(async (req: Request) => {
     if (!jwt) throw new HttpError(401, 'unauthorized')
 
     const len = Number(req.headers.get('content-length') ?? '0')
-    if (len > MAX_BODY_BYTES) throw new HttpError(413, 'payload_too_large')
+    if (len > MAX_RESTORE_BYTES) throw new HttpError(413, 'payload_too_large')
     let body: Any = {}
     try { body = await req.json() } catch (_) { body = {} }
     if (!body || typeof body !== 'object' || Array.isArray(body)) body = {}
 
     const action = typeof body.action === 'string' && Object.hasOwn(ACTIONS, body.action) ? ACTIONS[body.action] : null
     if (!action) throw new HttpError(400, 'unknown_action', 'Acción desconocida')
+    if (len > MAX_BODY_BYTES && body.action !== 'restore') throw new HttpError(413, 'payload_too_large')
 
     const admin = createClient(cfg.supabaseUrl, cfg.secretKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -784,6 +825,9 @@ Deno.serve(async (req: Request) => {
       if (account.status !== 'active') throw new HttpError(403, 'account_inactive', 'La cuenta no está activa')
     }
     if (action.mod && account.role !== 'mod') throw new HttpError(403, 'not_mod', 'Se necesita el rol Mod')
+    if (action.admin && account.is_admin !== true) {
+      throw new HttpError(403, 'not_admin', 'Se necesita el rol Admin')
+    }
 
     return json(await action.run({ admin, user, account, body }))
   } catch (e) {
