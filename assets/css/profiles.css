@@ -253,3 +253,8 @@ tr.frk-placa > td:last-child { box-shadow: inset -1px 0 0 var(--frk-borde), inse
 .lo-wrong td, .lo-wrong td.fp-muted { color: #ff5c5c; font-weight: 700; }
 .lo-hint { font-size: 0.8rem; font-weight: 400; opacity: 0.85; }
 .lo-table .lo-split td { width: auto; text-align: center; color: var(--text-secondary); border-bottom: 2px solid var(--accent); padding-top: var(--space-3); }
+
+/* Botones deshabilitados del panel: que se vean apagados */
+#tab-mods .btn:disabled { opacity: 0.35; filter: grayscale(0.6); cursor: not-allowed; transform: none; box-shadow: none; }
+/* Textos de ayuda de las pestañas de backup: más claros y legibles */
+.bk-doc .fp-muted { color: var(--text-secondary); line-height: 1.55; }
