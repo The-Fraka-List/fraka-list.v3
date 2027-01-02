@@ -7,7 +7,7 @@
 --       'existing' = record nuevo en un nivel que ya existe.
 --       'new'      = nivel nuevo (level_data lleva los datos del generador).
 --   * VIP y Mod pueden enviar a las dos listas; Rising solo a 'rising'.
---   * Maximo 4 envios ACTIVOS por persona (pending + in_review). Un envio
+--   * Maximo 15 envios ACTIVOS por persona (pending + in_review). Un envio
 --     rechazado, cancelado, aprobado o caducado libera el cupo.
 --   * Un envio activo por persona, lista y nivel.
 --   * Los pendientes caducan a los 30 dias.
@@ -50,7 +50,7 @@ create table if not exists public.record_submissions (
   link                 text not null check (char_length(link) <= 300
                                             and link ~ '^https://[^[:space:]]+$'),
   percent              integer not null check (percent between 1 and 100),
-  hz                   integer not null check (hz between 30 and 1000),
+  hz                   integer not null check (hz between 15 and 4000),
   note                 text check (note is null or char_length(note) <= 300),
   level_data           jsonb,
   status               text not null default 'pending'
@@ -138,8 +138,8 @@ begin
   if p_percent is null or p_percent < 1 or p_percent > 100 then
     raise exception 'invalid_percent: el porcentaje debe estar entre 1 y 100';
   end if;
-  if p_hz is null or p_hz < 30 or p_hz > 1000 then
-    raise exception 'invalid_hz: los hz deben estar entre 30 y 1000';
+  if p_hz is null or p_hz < 15 or p_hz > 4000 then
+    raise exception 'invalid_hz: los hz deben estar entre 15 y 4000';
   end if;
   if nt is not null and char_length(nt) > 300 then
     raise exception 'invalid_note: la nota es demasiado larga (maximo 300)';
@@ -206,8 +206,8 @@ begin
 
   select count(*) into n from public.record_submissions
    where submitter_user_id = p_actor and status in ('pending', 'in_review');
-  if n >= 4 then
-    raise exception 'limit_reached: ya tienes 4 envios activos';
+  if n >= 15 then
+    raise exception 'limit_reached: ya tienes 15 envios activos';
   end if;
 
   begin
