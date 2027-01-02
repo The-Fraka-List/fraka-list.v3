@@ -143,3 +143,36 @@ body.legacy-mode .ev-video__play { background: #000; }
     .nav__links .nav__link-btn { padding: var(--space-2) 6px; font-size: 0.75rem; letter-spacing: 0; white-space: nowrap; }
     .nav__links .nav__link-btn.active::after { left: 6px; right: 6px; }
 }
+
+/* Scrollbar de FRK-DM, FRK-EVENTS, FRK-MODS y FRK-BUGS igual que la de la leaderboard:
+   empieza debajo de la navbar y va pegada al borde derecho. Solo en PC. */
+@media (min-width: 769px) {
+    #tab-frk-dm,
+    #tab-events,
+    #tab-mods,
+    #tab-bugs {
+        width: 100vw;
+        height: calc(100vh - var(--nav-height) - 2px);
+        margin: calc(var(--nav-height) + 2px) calc(-1 * var(--space-6)) 0;
+        padding-top: 0;
+        padding-inline: var(--space-6);
+        box-sizing: border-box;
+        overflow-y: auto;
+    }
+    #tab-frk-dm { padding-top: var(--space-4); }
+
+    #tab-frk-dm::-webkit-scrollbar,
+    #tab-events::-webkit-scrollbar,
+    #tab-mods::-webkit-scrollbar,
+    #tab-bugs::-webkit-scrollbar { width: 6px; }
+
+    #tab-frk-dm::-webkit-scrollbar-thumb,
+    #tab-events::-webkit-scrollbar-thumb,
+    #tab-mods::-webkit-scrollbar-thumb,
+    #tab-bugs::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-sm); }
+
+    #tab-frk-dm::-webkit-scrollbar-thumb:hover,
+    #tab-events::-webkit-scrollbar-thumb:hover,
+    #tab-mods::-webkit-scrollbar-thumb:hover,
+    #tab-bugs::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+}

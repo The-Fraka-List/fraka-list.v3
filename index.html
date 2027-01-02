@@ -107,13 +107,9 @@
 </head>
 <body>
 
+    <!-- Botón de Bugs: solo se muestra a Mods cuando hay errores (assets/js/bug-panel.js) -->
     <div id="bug-tab" class="bug-tab">
-        <button id="bug-tab-handle" class="bug-tab__handle" onclick="toggleBugTab()">⚠ Bugs</button>
-        <div class="bug-tab__panel">
-            <h3 class="bug-tab__title">Bugs encontrados</h3>
-            <p class="bug-tab__desc">ID duplicadas, mal escrito, código mal ejecutado.</p>
-            <ul id="bug-tab-list" class="bug-tab__list"></ul>
-        </div>
+        <button type="button" class="bug-tab__handle" onclick="window.location.hash = 'bugs'">⚠ Bugs</button>
     </div>
 
     <header class="nav">
@@ -124,7 +120,7 @@
                         FRAKA <span class="nav__logo-list">
                             <span class="text-accent">LIST</span>
                             <!-- Edita data-label; prefija con # o // para ocultar el badge. -->
-                            <small class="nav__logo-beta" data-label="BETA v7"></small>
+                            <small class="nav__logo-beta" data-label="BETA v9"></small>
                         </span>
                     </span>
                 </a>
@@ -311,6 +307,10 @@
         <section id="tab-profile" class="main-content">
         </section>
 
+        <!-- Bugs de niveles (#bugs), solo Mods. El contenido lo genera assets/js/bug-panel.js -->
+        <section id="tab-bugs" class="main-content">
+        </section>
+
         <!-- Panel de Mods (#mods). El contenido lo genera assets/js/mod-panel.js -->
         <section id="tab-mods" class="main-content">
         </section>
@@ -442,6 +442,7 @@
     <script src="assets/js/profiles.js"></script>
     <script src="assets/js/events.js"></script>
     <script src="assets/js/frk-plus.js"></script>
+    <script src="assets/js/bug-diagnose.js"></script>
     <script src="main.js"></script>
     <script src="assets/js/roulette-audio.js"></script>
     <script src="assets/js/roulette.js"></script>
@@ -451,5 +452,6 @@
     <script type="module" src="assets/js/claim.js"></script>
     <script type="module" src="assets/js/records.js"></script>
     <script type="module" src="assets/js/mod-panel.js"></script>
+    <script type="module" src="assets/js/bug-panel.js"></script>
 </body>
 </html>

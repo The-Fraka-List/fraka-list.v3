@@ -1032,17 +1032,30 @@ async function cargarNivelesConBaneos(carpetaDatos, archivoIndice) {
         : listaNombresRaw;
 
     const bugs = [];
+    const textos = {}; // contenido original de cada archivo, para armar el fix
 
     const promesasNiveles = listaNombres.map(async (nombreArchivo, index) => {
+        const file = `${carpetaDatos}/${nombreArchivo}.json`;
         try {
-            const resNivel = await fetch(`${carpetaDatos}/${nombreArchivo}.json`);
-            if (!resNivel.ok) throw new Error(`No se pudo cargar ${nombreArchivo}.json`);
-            const datosNivel = await resNivel.json();
+            const { datos: datosNivel, texto } = await leerNivel(file);
+            textos[file] = texto;
 
-            if (!datosNivel.id || !datosNivel.name) {
-                bugs.push({
-                    file: `${carpetaDatos}/${nombreArchivo}.json`,
-                    reason: 'Falta "id" o "name" en el archivo (se usaron valores de respaldo para la leaderboard).'
+            // Datos de un fix pegado sin terminar de completar
+            const pendiente = window.frakaBugTools.PENDING;
+            const sinCompletar = v => v === pendiente || (v && typeof v === 'object' && Object.values(v).some(sinCompletar));
+            const incompleto = sinCompletar(datosNivel);
+            if (incompleto) {
+                const sinId = datosNivel.id ? '' : ' Falta también la ID real (no puede quedar en 0).';
+                bugs.push({ file, title: 'Falta completar datos', reason: `Todavía hay campos que dicen "${pendiente}".${sinId}`, sinFix: true });
+            }
+
+            const faltan = ['id', 'name'].filter(campo => !datosNivel[campo]);
+            if (faltan.length > 0) {
+                const campos = faltan.map(c => `"${c}"`).join(' y ');
+                if (!incompleto) bugs.push({
+                    file,
+                    title: `Falta ${campos}`,
+                    reason: `El archivo no tiene ${campos} (o está vacío). Se usa un valor de respaldo para que la leaderboard no se rompa.`
                 });
 // Asignamos datos mínimos de respaldo para que la leaderboard pueda leer los récords sin romperse
                 if (!datosNivel.id) datosNivel.id = `id_${nombreArchivo}`;
@@ -1055,12 +1068,30 @@ async function cargarNivelesConBaneos(carpetaDatos, archivoIndice) {
             // El bug check usa el conteo ORIGINAL del JSON, antes de aplicar baneos.
             // Así solo reporta bug si el nivel genuinamente no tiene records,
             // y no confunde un nivel con todos sus records baneados como un nivel vacío.
-            const recordsOriginales = Array.isArray(datosNivel.records) ? datosNivel.records.length : 0;
-            if (recordsOriginales === 0) {
+            if (datosNivel.records !== undefined && !Array.isArray(datosNivel.records)) {
                 bugs.push({
-                    file: `${carpetaDatos}/${nombreArchivo}.json`,
-                    reason: `${nombreArchivo}.json no tiene un record registrado.`
+                    file,
+                    title: '"records" mal armado',
+                    reason: '"records" tiene que ser una lista entre corchetes [ ].'
                 });
+                datosNivel.records = [];
+            } else if (!incompleto && (!datosNivel.records || datosNivel.records.length === 0)) {
+                bugs.push({
+                    file,
+                    title: 'Nivel sin records',
+                    reason: datosNivel.records ? 'La lista "records" está vacía.' : 'El archivo no tiene el campo "records".'
+                });
+            } else if (datosNivel.records.some(rec => !rec || typeof rec !== 'object' || Array.isArray(rec))) {
+                bugs.push({
+                    file,
+                    title: 'Record mal armado',
+                    reason: 'Cada record tiene que ir entre llaves { }. Los que no, se ignoran.'
+                });
+                datosNivel.records = datosNivel.records.filter(rec => rec && typeof rec === 'object' && !Array.isArray(rec));
+            }
+            // Los records sin completar no cuentan para la leaderboard
+            if (incompleto && Array.isArray(datosNivel.records)) {
+                datosNivel.records = datosNivel.records.filter(rec => !rec || rec.user !== pendiente);
             }
 
             // Filtrar records de jugadores baneados (comparación exacta, case-sensitive)
@@ -1083,9 +1114,10 @@ async function cargarNivelesConBaneos(carpetaDatos, archivoIndice) {
             return datosNivel;
         } catch (err) {
             console.warn(`Error al cargar el nivel individual: ${carpetaDatos}/${nombreArchivo}`, err);
-            bugs.push({
-                file: `${carpetaDatos}/${nombreArchivo}.json`,
-                reason: 'Código mal ejecutado o archivo no encontrado.'
+            bugs.push(err.bug ? { file, ...err.bug } : {
+                file,
+                title: 'Error al procesar el nivel',
+                reason: String(err && err.message || err)
             });
             return null;
         }
@@ -1107,13 +1139,48 @@ async function cargarNivelesConBaneos(carpetaDatos, archivoIndice) {
                 const otros = grupo.filter(n => n !== nivel).map(n => n._file).join(', ');
                 bugs.push({
                     file: nivel._file,
-                    reason: `ID duplicada (${nivel.id}), compartida con ${otros}.`
+                    title: 'ID duplicada',
+                    duplicatedId: true,
+                    reason: `La ID ${nivel.id} también la usa ${otros}. Cada nivel necesita la suya.`
                 });
             });
         }
     });
 
+    bugs.forEach(bug => { if (bug.raw === undefined) bug.raw = textos[bug.file] ?? null; });
+
     return { niveles, bugs };
+}
+
+// Descarga y lee un archivo de nivel. Si falla, el error lleva en .bug qué pasó exactamente.
+async function leerNivel(file) {
+    const fallo = (title, reason, extra) => Object.assign(new Error(reason), { bug: { title, reason, ...extra } });
+
+    let res;
+    let texto;
+    try {
+        res = await fetch(file);
+        texto = await res.text();
+    } catch (_) {
+        throw fallo('No se pudo descargar', 'Falló la conexión al pedir el archivo. Recarga la página.', { sinFix: true });
+    }
+    if (res.status === 404) {
+        throw fallo('Archivo no encontrado', 'Está en _list.json pero no existe el archivo. Revisa que el nombre coincida exacto, con mayúsculas, espacios y guiones bajos.');
+    }
+    if (!res.ok) throw fallo('No se pudo descargar', `El servidor respondió con el error ${res.status}.`, { sinFix: true });
+
+    let datos;
+    try {
+        datos = JSON.parse(texto);
+    } catch (err) {
+        const d = window.frakaBugTools.diagnose(texto);
+        if (!d) throw fallo('Error de escritura', err.message, { raw: texto });
+        throw fallo('Error de escritura', d.message, { line: d.line, column: d.column, source: d.source, raw: texto });
+    }
+    if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+        throw fallo('Estructura incorrecta', 'El nivel completo tiene que ir entre llaves { }.', { raw: texto });
+    }
+    return { datos, texto };
 }
 
 async function inicializarSitio() {
@@ -1176,29 +1243,10 @@ async function inicializarSitio() {
     }
 }
 
+// Guarda los bugs detectados; assets/js/bug-panel.js decide quién los ve (solo Mods).
 function renderBugTab(bugs) {
-    const tabEl = document.getElementById('bug-tab');
-    if (!tabEl) return;
-
-    if (!bugs || bugs.length === 0) {
-        tabEl.classList.remove('has-bugs', 'open');
-        return;
-    }
-
-    const list = document.getElementById('bug-tab-list');
-    list.innerHTML = bugs.map(b => `
-        <li class="bug-tab__item">
-            <div class="bug-tab__item-file">${escapeHtml(b.file)}</div>
-            <div class="bug-tab__item-reason">${escapeHtml(b.reason)}</div>
-        </li>
-    `).join('');
-
-    tabEl.classList.add('has-bugs');
-}
-
-function toggleBugTab() {
-    const tabEl = document.getElementById('bug-tab');
-    if (tabEl) tabEl.classList.toggle('open');
+    window.frakaBugs = bugs || [];
+    window.dispatchEvent(new CustomEvent('fraka-bugs-change'));
 }
 
 function getCreatorList(creators, author) {
