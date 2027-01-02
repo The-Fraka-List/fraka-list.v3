@@ -251,6 +251,9 @@ tr.frk-placa > td:last-child { box-shadow: inset -1px 0 0 var(--frk-borde), inse
 /* Con 5 pestañas, en teléfono pasan a dos filas en vez de apretarse. */
 @media (max-width: 700px) { #tab-mods .fp-tabs { flex-wrap: wrap; } }
 .lo-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; max-width: 640px; margin: 0 auto; }
+.lo-search { display: flex; gap: var(--space-2); }
+.lo-search .fp-input { flex: 1; min-width: 0; }
+.lo-result { display: flex; flex-direction: column; gap: var(--space-2); }
 .lo-wrong td, .lo-wrong td.fp-muted { color: #ff5c5c; font-weight: 700; }
 .lo-hint { font-size: 0.8rem; font-weight: 400; opacity: 0.85; }
 .lo-table .lo-split td { width: auto; text-align: center; color: var(--text-secondary); border-bottom: 2px solid var(--accent); padding-top: var(--space-3); }
