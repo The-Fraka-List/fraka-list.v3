@@ -1,0 +1,16 @@
+{
+    "sobres": { "cartas": 5, "minutosEntreSobres": 10, "maximoAcumulados": 10 },
+    "tiers": [
+        { "id": "megarara",   "nombre": "Mega rara",  "lista": "main",   "desde": 1,   "hasta": 1,    "unoCadaSobres": 300 },
+        { "id": "mitica",     "nombre": "Mítica",     "lista": "main",   "desde": 2,   "hasta": 10,   "unoCadaSobres": 40 },
+        { "id": "legendaria", "nombre": "Legendaria", "lista": "main",   "desde": 11,  "hasta": 50,   "unoCadaSobres": 8 },
+        { "id": "epica",      "nombre": "Épica",      "lista": "main",   "desde": 51,  "hasta": 150,  "unoCadaSobres": 2 },
+        { "id": "pococomun",  "nombre": "Poco común", "lista": "main",   "desde": 151, "hasta": null, "peso": 35 },
+        { "id": "comun",      "nombre": "Común",      "lista": "rising", "desde": 1,   "hasta": null, "peso": 65 }
+    ],
+    "especiales": { "unaCadaSobres": 550 },
+    "variantes": {
+        "holo": { "relacionConNormal": 0.5 },
+        "rota": { "unaCadaSobres": 100 }
+    }
+}

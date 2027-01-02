@@ -44,5 +44,19 @@ html.gacha-mode .nav__mobile-menu [data-tab] { display: none; }
 
 .gacha-page p { margin-top: var(--space-3); color: var(--text-secondary); }
 
-/* La navbar es fija: la sección deja su altura libre arriba */
-#tab-gacha { padding-top: var(--nav-height); }
+/* La barra es fija: se deja su alto libre arriba. El ancho va explícito porque
+   el contenedor de la página se encoge al tamaño de su contenido. */
+#tab-gacha {
+    box-sizing: border-box;
+    width: min(calc(100vw - 2 * var(--space-6)), 1392px);
+    padding: var(--nav-height) 0 var(--space-12);
+}
+
+/* En PC el body no tiene scroll, así que se desplaza la propia sección */
+@media (min-width: 769px) {
+    #tab-gacha { height: 100vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-accent) transparent; }
+}
+
+@media (max-width: 768px) {
+    #tab-gacha { width: 100vw; }
+}

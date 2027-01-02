@@ -8,7 +8,7 @@
         '': ['Gacha', 'Aquí van a estar los sobres, el tiempo de espera y un resumen de lo que juntaste.'],
         leaderboard: ['Leaderboard del gacha', 'Aquí va a estar el ranking por puntos de cartas.'],
         trade: ['Trade', 'Aquí se van a poder intercambiar cartas.'],
-        coleccion: ['Colección', 'Aquí van a estar tus cartas.'],
+        list: ['List-gacha', 'Aquí van a estar todas las cartas.'],
     };
 
     // checking | allowed | denied | signedout | error
@@ -46,7 +46,8 @@
         });
 
         if (page === null) return;
-        if (allowed) render(...PAGES[page]);
+        if (allowed && page === 'list') window.FrakaCards.preview(section);
+        else if (allowed) render(...PAGES[page]);
         else if (state === 'checking') render('FRK-GACHA', 'Verificando tu acceso…');
         else if (state === 'signedout') render('FRK-GACHA', 'Inicia sesión con Discord para entrar.');
         else if (state === 'error') render('FRK-GACHA', 'No se pudo verificar tu acceso. Recarga la página.');
