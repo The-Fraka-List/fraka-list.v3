@@ -3,6 +3,7 @@
 import { h, fmtDate, fmtRemaining, errorText, openModal, ask, badge } from './fp-ui.js';
 import { recordSnippet, levelPath, openGeneratorFor, levelFileObject, copyText, statusBadge, listLabel } from './records.js';
 import { renderListOrder } from './list-order.js';
+import { renderBackup, renderRestore } from './backup.js';
 
 const LIST_LABELS = { main: 'Lista', rising: 'Rising' };
 const ACTION_LABELS = {
@@ -11,7 +12,7 @@ const ACTION_LABELS = {
     unlink: 'Desvinculado', renamed: 'Renombrado', alias_added: 'Alias añadido',
     record_submitted: 'Record enviado', record_cancelled: 'Envío cancelado',
     record_approved: 'Record aprobado', record_rejected: 'Record rechazado',
-    backup_exported: 'Backup exportado',
+    backup_exported: 'Backup exportado', backup_restored: 'Backup restaurado',
 };
 
 function who(a) {
@@ -49,7 +50,7 @@ function mount(root) {
     const auth = window.frakaAuth;
     const call = (action, body) => auth.callProfiles(action, body);
 
-    const tabs = { requests: 'Peticiones', records: 'Records', people: 'Personas', audit: 'Historial', order: 'Orden de lista', backup: 'Database backup' };
+    const tabs = { requests: 'Peticiones', records: 'Records', people: 'Personas', audit: 'Historial', order: 'Orden de lista' };
     const nav = h('div', { class: 'fp-tabs', role: 'tablist' });
     const content = h('div', { class: 'fp-tabcontent' });
     root.replaceChildren(h('div', { class: 'fp-page' },
@@ -63,9 +64,14 @@ function mount(root) {
         nav.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
         load();
     }
-    Object.entries(tabs).forEach(([k, label]) => {
+    const addTab = ([k, label]) => {
         nav.appendChild(h('button', { type: 'button', class: 'fp-tab', 'data-tab': k, role: 'tab', text: label, onclick: () => setTab(k) }));
-    });
+    };
+    Object.entries(tabs).forEach(addTab);
+    // Las pestañas de backup solo aparecen con el rol Admin (el servidor lo vuelve a comprobar en cada acción).
+    call('admin_check').then(({ admin }) => {
+        if (admin && nav.isConnected) [['backup', 'Database backup'], ['restore', 'Restaurar backup']].forEach(addTab);
+    }).catch(() => { /* sin pestañas de admin */ });
 
     // Avisos: al ver una pestaña se marca como vista; los puntos de las pestañas siguen a los avisos.
     function markSeenLatest(section, stamps) {
@@ -96,61 +102,13 @@ function mount(root) {
             if (current === 'requests') await renderRequests();
             else if (current === 'records') await renderRecords();
             else if (current === 'people') await renderPeople();
-            else if (current === 'backup') renderBackup();
+            else if (current === 'backup') renderBackup(content, call);
+            else if (current === 'restore') await renderRestore(content, call);
             else if (current === 'order') await renderListOrder(content, () => current === 'order' && content.isConnected);
             else await renderAudit();
         } catch (e) {
             content.replaceChildren(h('div', { class: 'fp-error', text: errorText(e) }));
         }
-    }
-
-    function renderBackup() {
-        const section = (title, ...items) => [h('div', { class: 'fp-card__title', text: title }), ...items];
-        const text = (t) => h('p', { class: 'fp-muted', text: t });
-        const list = (tag, items) => h(tag, { class: 'fp-muted' }, items.map((t) => h('li', { text: t })));
-        content.replaceChildren(h('div', { class: 'fp-card' },
-            section('Qué es',
-                text('Una copia de la base de datos de la lista en un archivo .json. Sirve para recuperar la información si se borra algo por error o si hay un problema con Supabase.')),
-            section('Qué incluye',
-                list('ul', [
-                    'Cuentas (Discord, rol y estado).',
-                    'Perfiles, sus listas y sus alias.',
-                    'Peticiones de vinculación.',
-                    'Envíos de records, con su estado.',
-                    'Historial de acciones.',
-                ]),
-                text('No incluye los niveles ni los records ya aceptados: esos están en los archivos del repositorio de GitHub.')),
-            section('Cómo usarlo',
-                list('ol', [
-                    'Tocá "Descargar backup" y esperá a que baje el archivo.',
-                    'Guardalo en una carpeta privada, fuera del repositorio.',
-                    'Hacé uno nuevo antes de tocar la base de datos o la función, y también cada cierto tiempo.',
-                    'Conservá varios de fechas distintas, no solo el último.',
-                ])),
-            section('Importante',
-                text('El archivo tiene datos privados (IDs de Discord y mensajes). No lo subas a GitHub ni lo compartas por Discord.'),
-                text('Por ahora solo se puede descargar. La herramienta para restaurar todavía no está hecha.')),
-            h('div', { class: 'fp-actions' },
-                h('button', { type: 'button', class: 'btn btn--primary', text: 'Descargar backup', onclick: (e) => exportBackup(e.currentTarget) }))));
-    }
-
-    // Descarga todas las tablas en un .json. Contiene datos privados: no subirlo al repo.
-    async function exportBackup(button) {
-        button.disabled = true;
-        button.textContent = 'Exportando…';
-        await guarded(async () => {
-            const backup = await call('export');
-            const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
-            const d = new Date();
-            const pad = (n) => String(n).padStart(2, '0');
-            const name = 'frk-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
-            h('a', { href: url, download: name }).click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            const total = Object.values(backup.tables).reduce((n, t) => n + t.length, 0);
-            auth.showMessage('Backup descargado (' + total + ' filas). No lo subas a GitHub.');
-        });
-        button.disabled = false;
-        button.textContent = 'Descargar backup';
     }
 
     async function renderRequests() {
