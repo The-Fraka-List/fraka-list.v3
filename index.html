@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="assets/css/auth.css">
     <link rel="stylesheet" href="assets/css/profiles.css">
     <link rel="stylesheet" href="assets/css/events.css">
+    <link rel="stylesheet" href="assets/css/gacha.css">
     <style>
         body {
             margin: 0;
@@ -134,6 +135,13 @@
                 <button class="nav__link-btn" data-route="roulette">Roulette</button>
                 <button class="nav__link-btn" data-route="frk-dm">FRK-DM</button>
                 <button class="nav__link-btn" data-route="events">FRK-EVENTS</button>
+                <button class="nav__link-btn gacha-entry" data-route="gacha">FRK-GACHA</button>
+                <!-- Navbar del gacha: solo se ve dentro de #gacha (ver gacha.js) -->
+                <button class="nav__link-btn gacha-only" type="button" data-gacha-go="list">← FRK-LIST</button>
+                <button class="nav__link-btn gacha-only" type="button" data-gacha-go="gacha">Gacha</button>
+                <button class="nav__link-btn gacha-only" type="button" data-gacha-go="gacha/leaderboard">Leaderboard</button>
+                <button class="nav__link-btn gacha-only" type="button" data-gacha-go="gacha/trade">Trade</button>
+                <button class="nav__link-btn gacha-only" type="button" data-gacha-go="gacha/coleccion">Colección</button>
             </div>
 
             <div style="display: flex; gap: var(--space-3); align-items: center;">
@@ -428,6 +436,10 @@
             </div>
         </section>
 
+        <section id="tab-gacha" class="main-content">
+            <!-- Contenido generado por gacha.js -->
+        </section>
+
     </main>
 
     <!-- Player Modal -->
@@ -448,6 +460,7 @@
     <script src="assets/js/roulette.js"></script>
     <script src="assets/js/mobile-hamburger.js"></script>
     <script src="assets/js/mod-list.js"></script>
+    <script src="assets/js/gacha.js"></script>
     <script type="module" src="assets/js/auth.js"></script>
     <script type="module" src="assets/js/claim.js"></script>
     <script type="module" src="assets/js/records.js"></script>

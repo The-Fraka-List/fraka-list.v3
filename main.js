@@ -92,7 +92,7 @@ function updateNavLogoForRoute(route) {
         navLogoBaseLabel = legacyMode ? 'LEGACY' : 'LIST';
     }
 
-    const specialLabels = { 'frk-dm': 'DEL MES', events: 'EVENTS' };
+    const specialLabels = { 'frk-dm': 'DEL MES', events: 'EVENTS', gacha: 'GACHA' };
     updateNavLogoLabel(specialLabels[route] || navLogoBaseLabel);
 }
 

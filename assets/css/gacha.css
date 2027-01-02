@@ -1,0 +1,48 @@
+/* FRK-GACHA */
+.nav__links .gacha-entry, .nav__links .gacha-only,
+.nav__mobile-menu .gacha-entry, .nav__mobile-menu .gacha-only { display: none; }
+
+html.gacha-allowed:not(.gacha-mode) .nav__links .gacha-entry,
+html.gacha-allowed:not(.gacha-mode) .nav__mobile-menu .gacha-entry,
+html.gacha-mode .nav__links .gacha-only,
+html.gacha-mode .nav__mobile-menu .gacha-only { display: block; }
+
+/* Dentro del gacha se oculta la navbar normal */
+html.gacha-mode .nav__links [data-route],
+html.gacha-mode .nav__mobile-menu [data-tab] { display: none; }
+
+/* aria-current en vez de .active: main.js borra .active en cada cambio de ruta */
+.nav__links .nav__link-btn[aria-current="page"],
+.nav__mobile-menu .nav__link-btn[aria-current="page"] { color: var(--accent-light); }
+
+.nav__links .nav__link-btn[aria-current="page"]::after {
+    content: '';
+    position: absolute;
+    bottom: -20px;
+    left: var(--space-4);
+    right: var(--space-4);
+    height: 2px;
+    background: var(--accent);
+}
+
+.nav__mobile-menu .nav__link-btn[aria-current="page"] {
+    background: var(--bg-surface);
+    border-left-color: var(--accent);
+}
+
+.nav__mobile-menu .nav__link-btn[aria-current="page"]::after { display: none; }
+
+.gacha-page {
+    max-width: 640px;
+    margin: var(--space-8, 2rem) auto;
+    padding: var(--space-6);
+    text-align: center;
+    border: 1px dashed var(--border-accent);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+}
+
+.gacha-page p { margin-top: var(--space-3); color: var(--text-secondary); }
+
+/* La navbar es fija: la sección deja su altura libre arriba */
+#tab-gacha { padding-top: var(--nav-height); }

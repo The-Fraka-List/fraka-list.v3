@@ -22,6 +22,9 @@
 //    backup_counts                           filas actuales por tabla
 //    restore         { backup, confirm }     REEMPLAZA las tablas con un backup
 //
+//  Gacha (en pruebas; rol betatester, secreto ROLE_ID_BETATESTER):
+//    gacha_check                             ¿puedo ver el gacha?
+//
 //  Records (fase 3):
 //    submit_record   { list, kind, level_file, link, percent, hz, note?, level_data? }
 //                    list 'main'|'rising'; kind 'existing'|'new' (level_data solo si 'new')
@@ -78,6 +81,7 @@ function config() {
       .map((s) => s.trim())
       .filter(Boolean),
     adminRoleId: Deno.env.get('ROLE_ID_ADMIN') ?? '', // sin este secreto, nadie es admin
+    betaRoleId: Deno.env.get('ROLE_ID_BETATESTER') ?? '', // sin este secreto, nadie ve el gacha
     supabaseUrl: Deno.env.get('SUPABASE_URL') ?? '',
     modWebhookUrl: Deno.env.get('MOD_WEBHOOK_URL') ?? '',
     helperRoleId: Deno.env.get('ROLE_ID_HELPER') ?? '',
@@ -298,8 +302,12 @@ async function syncLive(admin: Any, cfg: Cfg, user: Any): Promise<Any> {
     const { error: ensureErr } = await admin.rpc('ensure_account_person', { p_actor: user.id })
     if (ensureErr) console.error('ensure_account_person falló:', ensureErr.message)
   }
-  // is_admin no se guarda en la base: sale de Discord en cada llamada.
-  return { ...saved, is_admin: !!cfg.adminRoleId && member.roles.includes(cfg.adminRoleId) }
+  // is_admin e is_beta no se guardan en la base: salen de Discord en cada llamada.
+  return {
+    ...saved,
+    is_admin: !!cfg.adminRoleId && member.roles.includes(cfg.adminRoleId),
+    is_beta: !!cfg.betaRoleId && member.roles.includes(cfg.betaRoleId),
+  }
 }
 
 function publicAccount(a: Any) {
@@ -338,7 +346,7 @@ async function allRows(admin: Any, table: string, key: string): Promise<Any[]> {
 // Acciones
 // ---------------------------------------------------------------------------
 interface Ctx { admin: Any; user: Any; account: Any; body: Any }
-interface Action { live: boolean; mod: boolean; admin?: boolean; run: (c: Ctx) => Promise<unknown> }
+interface Action { live: boolean; mod: boolean; admin?: boolean; beta?: boolean; run: (c: Ctx) => Promise<unknown> }
 
 const REQUEST_COLUMNS =
   'id, target_record_name, message, status, created_at, expires_at, review_note, approval_expires_at, confirmed_at'
@@ -556,6 +564,13 @@ const ACTIONS: Record<string, Action> = {
       const log = await rows(admin.from('audit_log').select('*').order('id', { ascending: false }).limit(n), 'audit_log')
       return { log }
     },
+  },
+
+  // ---- gacha ---------------------------------------------------------------
+  // Las próximas acciones del gacha deben llevar live: true y beta: true.
+  gacha_check: {
+    live: true, mod: false,
+    run: async ({ account }) => ({ beta: account.is_beta === true }),
   },
 
   admin_check: {
@@ -827,6 +842,9 @@ Deno.serve(async (req: Request) => {
     if (action.mod && account.role !== 'mod') throw new HttpError(403, 'not_mod', 'Se necesita el rol Mod')
     if (action.admin && account.is_admin !== true) {
       throw new HttpError(403, 'not_admin', 'Se necesita el rol Admin')
+    }
+    if (action.beta && account.is_beta !== true) {
+      throw new HttpError(403, 'not_beta', 'El gacha está en pruebas: se necesita el rol de betatester')
     }
 
     return json(await action.run({ admin, user, account, body }))
