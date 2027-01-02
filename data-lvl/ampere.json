@@ -1,0 +1,20 @@
+{
+    "id": 128454710,
+    "name": "Ampere",
+    "author": "Vodyanitsa",
+    "creators": [
+        "and more"
+    ],
+    "verifier": "ramxzs507",
+    "verification": "https://youtu.be/ScUzIslC9SU",
+    "percentToQualify": "100",
+    "password": "6767",
+    "records": [
+        {
+            "user": "ramxzs507",
+            "link": "https://youtu.be/ScUzIslC9SU",
+            "percent": 100,
+            "hz": 240
+        }
+    ]
+}
